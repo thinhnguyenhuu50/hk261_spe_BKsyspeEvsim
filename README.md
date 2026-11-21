@@ -10,17 +10,20 @@ BkitEvsim is a simulation framework designed for system performance evaluation a
 
 ### Build Targets
 ```bash
-# Build and run all examples
-make examples
+# Run all sample apps
+make samples
 
 # Run coroutine network simulation
-make examples-coro
+make scenario-coroutine
 
 # Run distributed sequential dispatcher app
-make examples-distributed
+make app-distributed
 
 # Run simple synchronous app (no asyncio)
-make examples-sync
+make app-synchronous
+
+# Run queue-model verification tests
+make test
 ```
 
 ### Individual Example Commands

@@ -11,19 +11,20 @@
 PYTHON ?= python3
 PIP ?= $(PYTHON) -m pip
 
-.PHONY: install test test-verbose scenario-coroutine app-distributed app-synchronous run-apps clean help
+.PHONY: help samples scenario-coroutine app-distributed app-synchronous run-apps test test-verbose clean
 
 # Default target
 help:
 	@echo "BkSys - BkiTevSim Simulation Framework"
 	@echo ""
-	@cho "Usage: make <target>"
+	@echo "Usage: make <target>"
 	@echo ""
 	@echo "  samples            - Run all sample apps"
 	@echo "  scenario-coroutine - Run coroutine network simulation scenario"
 	@echo "  app-distributed    - Run distributed sequential dispatcher app"
 	@echo "  app-synchronous    - Run simple synchronous app (no asyncio)"
 	@echo "  run-apps           - Run a specific app (EXAMPLE=module_name)"
+	@echo "  test               - Run queue-model verification tests"
 	@echo "  clean              - Clean build artifacts"
 
 
@@ -55,6 +56,12 @@ run-apps:
 	@echo "Running example: $(EXAMPLE)..."
 	$(PYTHON) -m $(EXAMPLE)
 
+# Run queue-model verification tests
+test:
+	$(PYTHON) -m unittest discover -s tests/queue_models
+
+test-verbose:
+	$(PYTHON) -m unittest discover -s tests/queue_models -v
 
 # Clean build artifacts
 clean:
