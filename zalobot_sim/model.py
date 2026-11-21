@@ -17,8 +17,15 @@ from typing import Any, Dict, List
 from .bot import BotMetrics, ZaloBotCoreLP, ZaloGroupsLP
 from .config import BotConfig
 from .engine import SimEventLoop
-from .stations import (MM1KStation, MM1Station, MMcKStation, MMcStation,
-                       MMInfStation, MMnnStation, QueueStationLP)
+from bkitevsim.models.queueing import (
+    MM1KStation,
+    MM1Station,
+    MMcKStation,
+    MMcStation,
+    MMInfStation,
+    MMnnStation,
+    QueueStationLP,
+)
 
 logger = logging.getLogger(__name__)
 

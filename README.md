@@ -68,6 +68,41 @@ class MyCoLP(BkSysCoLogicalProcess):
             await self.advance_time(0.1)
 ```
 
+### Reusable Queueing Models
+
+The framework provides reusable queue-station logical processes from
+`bkitevsim.models`, including M/M/1, M/M/1/K, M/M/c, M/M/n/n, M/M/inf, and
+M/M/c/K. They model station capacity and service; an arrival-source LP
+provides the incoming jobs. The queues in `bkitevsim.queues` instead order
+simulation events by timestamp.
+
+```python
+from bkitevsim.models import MM1Station
+
+station = MM1Station(
+    lp_id=1,
+    name="single-server",
+    mean_service=0.25,
+    window=(0.0, 100.0),
+    seed=1,
+)
+```
+
+### Queue Model Verification Tests
+
+Run all six queue model simulations with short event traces and verification
+against steady-state queueing results:
+
+```bash
+python3 -m unittest discover -s tests/queue_models -v
+```
+
+Run one model test, for example M/M/1:
+
+```bash
+python3 -m unittest tests.queue_models.test_mm1 -v
+```
+
 ## License
 
 This project is licensed under the terms specified in [LICENSE](LICENSE) - educational use only for course CO3007 at HCMC University of Technology.

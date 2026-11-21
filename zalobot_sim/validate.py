@@ -20,8 +20,16 @@ from . import analytic
 from .config import BotConfig
 from .engine import SimEventLoop, SimLP, quiet_framework_logs
 from .model import run as run_bot
-from .stations import (INF, Ev, Job, MM1KStation, MM1Station, MMcKStation,
-                       MMcStation, MMInfStation, MMnnStation)
+from bkitevsim.models.queueing import (
+    INF,
+    MM1KStation,
+    MM1Station,
+    MMcKStation,
+    MMcStation,
+    MMInfStation,
+    MMnnStation,
+)
+from .stations import Ev, Job
 from .stats import mean_ci
 
 

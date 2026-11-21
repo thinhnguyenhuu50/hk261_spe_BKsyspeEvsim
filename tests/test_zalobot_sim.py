@@ -6,13 +6,15 @@ import logging
 import math
 import unittest
 
-from bkitevsim.core import BkSysCoEventLoop, Event
+from bkitevsim.core import BkSysCoEventLoop, BkSysCoLogicalProcess, Event
 from bkitevsim.queues.ladder_queue import LadderQueue
+from bkitevsim.models import MM1Station as FrameworkMM1Station, QueueStationLP
 
 from zalobot_sim import analytic
 from zalobot_sim.config import BotConfig
 from zalobot_sim.engine import SimEventLoop, SimLP, quiet_framework_logs
 from zalobot_sim.model import run
+from zalobot_sim.stations import MM1Station as AppMM1Station
 from zalobot_sim.stats import TimeAverage, mean_ci, percentile
 from zalobot_sim.validate import CASES, run_station_case
 
@@ -123,6 +125,11 @@ class EngineTest(unittest.TestCase):
 
 class StationTest(unittest.TestCase):
     """Isolated stations against theory (loose bounds, short runs)."""
+
+    def test_queue_models_are_framework_lps_and_keep_app_compatibility(self):
+        self.assertIs(FrameworkMM1Station, AppMM1Station)
+        self.assertTrue(issubclass(FrameworkMM1Station, QueueStationLP))
+        self.assertTrue(issubclass(QueueStationLP, BkSysCoLogicalProcess))
 
     def test_erlang_loss_station(self):
         case = next(c for c in CASES if c.kendall == "M/M/n/n")

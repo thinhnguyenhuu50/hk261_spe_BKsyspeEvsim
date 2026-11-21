@@ -32,7 +32,8 @@ Ví dụ `my.json`:
 |---|---|
 | `config.py` | `BotConfig`: workload, tham số 6 trạm, điều khiển lần chạy (giá trị mặc định = baseline) |
 | `engine.py` | `SimEventLoop` (sửa 2 lỗi framework, xem dưới), `SimLP.emit`, `TraceChecker` |
-| `stations.py` | `QueueStationLP` (M/M/c/K tổng quát) + 6 lớp `MM1`, `MM1K`, `MMInf`, `MMnn`, `MMc`, `MMcK` |
+| `bkitevsim/models/queueing.py` | `QueueStationLP` tổng quát và 6 mô hình M/M dùng lại được |
+| `stations.py` | Các tên tương thích cho event/payload của bot; queue models được import từ `bkitevsim.models.queueing` |
 | `bot.py` | `ZaloGroupsLP` (nguồn Poisson + đích nhận reply), `ZaloBotCoreLP` (asyncio: task, future, gather, timeout) |
 | `model.py` | Nối 8 LP thành mạng hàng đợi, `run(cfg)` trả về dict kết quả |
 | `analytic.py` | Công thức đóng: Erlang-B/C, M/M/1, M/M/c, M/M/∞, M/M/c/K |
