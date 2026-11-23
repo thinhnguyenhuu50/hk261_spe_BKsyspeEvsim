@@ -17,6 +17,18 @@ class MM1KTest(unittest.TestCase):
             station_params={"capacity": 1},
         )
 
+    def test_mm1k_station_with_waiting_room(self):
+        run_queue_model_test(
+            self,
+            MM1KStation,
+            kendall="M/M/1/K",
+            arrival_rate=0.8,
+            mean_service=1.0,
+            servers=1,
+            capacity=5,
+            station_params={"capacity": 5},
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

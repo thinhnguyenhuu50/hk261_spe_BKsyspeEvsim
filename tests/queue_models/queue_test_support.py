@@ -127,12 +127,31 @@ def _steady_state(
     normalizer = sum(weights)
     probabilities = [weight / normalizer for weight in weights]
     expected_n = sum(state * p for state, p in enumerate(probabilities))
+    expected_q = (
+        0.0
+        if math.isinf(servers)
+        else sum(max(0, state - int(servers)) * p for state, p in enumerate(probabilities))
+    )
     expected_busy = sum(min(state, servers) * p for state, p in enumerate(probabilities))
-    expected_rho = expected_busy if math.isinf(servers) else expected_busy / servers
+    expected_U = expected_busy if math.isinf(servers) else expected_busy / servers
+    p_B = probabilities[-1] if math.isfinite(capacity) else 0.0
+    lam_eff = arrival_rate * (1.0 - p_B)
+    expected_r = expected_n / lam_eff if lam_eff > 0 else 0.0
+    expected_w = expected_q / lam_eff if lam_eff > 0 else 0.0
     return {
-        "rho": expected_rho,
-        "L": expected_n,
-        "p_block": probabilities[-1] if math.isfinite(capacity) else 0.0,
+        # Standard Slide pe1-pe10 notation (PGS.TS. Tran Van Hoai)
+        "U": expected_U,
+        "p_B": p_B,
+        "E[n]": expected_n,
+        "E[nq]": expected_q,
+        "E[r]": expected_r,
+        "E[w]": expected_w,
+        # Programmatic snake_case identifiers
+        "E_n": expected_n,
+        "E_nq": expected_q,
+        "E_r": expected_r,
+        "E_w": expected_w,
+        "lam_eff": lam_eff,
     }
 
 
@@ -208,14 +227,14 @@ def run_queue_model_test(
         result["total_rejected"],
     )
     logger.info(
-        "  rho measured/expected=%.3f/%.3f, P_block measured/expected=%.3f/%.3f, "
-        "L=%.3f (expected %.3f)",
-        result["rho"],
-        expected["rho"],
-        result["p_block"],
-        expected["p_block"],
-        result["L"],
-        expected["L"],
+        "  U measured/expected=%.3f/%.3f, p_B measured/expected=%.3f/%.3f, "
+        "E_n=%.3f (expected %.3f)",
+        result["U"],
+        expected["U"],
+        result["p_B"],
+        expected["p_B"],
+        result["E_n"],
+        expected["E_n"],
     )
     logger.info("  checks: conservation, capacity, and steady-state metrics")
 
@@ -227,7 +246,7 @@ def run_queue_model_test(
     test_case.assertLessEqual(result["in_system_end"], capacity)
 
     if math.isfinite(capacity):
-        test_case.assertAlmostEqual(result["p_block"], expected["p_block"], delta=0.04)
-    # M/M/inf reports mean number busy in its rho field, rather than a
+        test_case.assertAlmostEqual(result["p_B"], expected["p_B"], delta=0.04)
+    # M/M/inf reports mean number busy (E[n_s]) in its U field, rather than a
     # per-server utilization (there is no finite server count to divide by).
-    test_case.assertAlmostEqual(result["rho"], expected["rho"], delta=0.15)
+    test_case.assertAlmostEqual(result["U"], expected["U"], delta=0.15)

@@ -248,20 +248,28 @@ class QueueStationLP(BkSysCoLogicalProcess):
         return len(self._queue) + len(self._in_service)
 
     def summary(self) -> Dict[str, Any]:
-        """Return measured lambda, P_block, rho, L, Lq, W, Wq for the window."""
+        """Return measured lambda, p_B, U, E[n], E[nq], E[r], E[w] for the window."""
         # If the run drained before ``stop`` the state is frozen (no pending events),
         # so the levels are integrated over the full window.
         end = max(self.now, self.stop)
         span = self.stop - self.start
         busy = self.n_busy.mean(end)
-        rho = busy if math.isinf(self.servers) else busy / self.servers
+        U = busy if math.isinf(self.servers) else busy / self.servers
+        p_B = self.rejected / self.arrivals if self.arrivals else 0.0
+        E_n = self.n_system.mean(end)
+        E_nq = self.n_queue.mean(end)
+        E_r = self.sojourn.mean()
+        E_w = self.wait.mean()
         return {
             "station": self.name, "kendall": self.kendall,
             "c": self.servers, "K": self.capacity, "mean_service": self.mean_service,
             "arrivals": self.arrivals, "lam": self.arrivals / span if span > 0 else math.nan,
-            "p_block": self.rejected / self.arrivals if self.arrivals else 0.0,
-            "rho": rho, "L": self.n_system.mean(end), "Lq": self.n_queue.mean(end),
-            "W": self.sojourn.mean(), "Wq": self.wait.mean(),
+            "p_B": p_B,
+            "U": U,
+            "E_n": E_n,
+            "E_nq": E_nq,
+            "E_r": E_r,
+            "E_w": E_w,
             "accepted": self.accepted, "rejected": self.rejected,
             "total_arrivals": self.total_arrivals, "total_rejected": self.total_rejected,
             "completed": self.completed, "cancelled": self.cancelled,
