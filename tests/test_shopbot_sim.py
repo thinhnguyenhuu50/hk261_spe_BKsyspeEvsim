@@ -3,17 +3,16 @@
 Techniques (Jain ch. 25, lecture pe7): deterministic models and simplified
 cases with hand-computed traces, anti-bugging checks, degeneracy tests,
 causality of the event trace, seed reproducibility and a quick comparison
-with the analytic Jackson-network values.
+with the analytic Jackson-network values. The framework fixes it relies on
+are tested in ``tests/test_bkitevsim_fixes.py``.
 """
-import asyncio
 import math
-import random
 import unittest
 
 from bkitevsim.models import QueueEventType
 from shopbot_sim import ShopBotConfig, create_shopbot_sim
 from shopbot_sim import analytic
-from shopbot_sim.engine import ShopEventLoop, ShopLP, quiet_framework_logs
+from shopbot_sim.engine import quiet_framework_logs
 from shopbot_sim.model import Outcome
 
 quiet_framework_logs()
@@ -114,7 +113,7 @@ class DeterministicTraceTest(unittest.TestCase):
 
 
 class TaskLifecycleTest(unittest.TestCase):
-    """Timeouts, cancellation and the virtual-time event loop."""
+    """Timeouts and cancellation of question tasks."""
 
     def test_timeout_withdraws_llm_job(self):
         net = deterministic_net([(1.0, True)], llm_timeout=1.0)
@@ -136,47 +135,6 @@ class TaskLifecycleTest(unittest.TestCase):
         self.assertEqual(net.stations["llm"].cancelled, 1)
         self.assertTrue(result["check_station"])
         self.assertEqual(net.bot.outstanding["llm"], 0)
-
-    def test_clock_waits_for_long_coroutine_chains(self):
-        class ChainLP(ShopLP):
-            """Reacts to PING with a task that needs several asyncio rounds."""
-
-            def __init__(self):
-                super().__init__(1, "chain")
-                self.pong = []
-
-            async def coroutine_run(self):
-                self.emit(self.lp_id, "PING", delay=1.0)
-                self.emit(self.lp_id, "LATER", delay=5.0)
-
-            def handle_event(self, event):
-                if event.event_type == "PING":
-                    asyncio.get_running_loop().create_task(self.chain())
-                elif event.event_type == "PONG":
-                    self.pong.append(event.timestamp)
-
-            async def chain(self):
-                for _ in range(8):
-                    await asyncio.sleep(0)
-                self.emit(self.lp_id, "PONG")
-
-        loop = ShopEventLoop(end_time=10.0)
-        lp = ChainLP()
-        loop.register_lp(lp)
-        lp.set_event_loop(loop)
-        loop.run()
-        self.assertEqual(lp.pong, [1.0])
-        self.assertEqual(loop.trace.violations, 0)
-
-    def test_ladder_queue_keeps_order_up_to_end_time(self):
-        loop = ShopEventLoop(end_time=20000.0)
-        rng = random.Random(1)
-        times = [rng.uniform(0, 20000.0) for _ in range(3000)]
-        from bkitevsim.core import Event
-        for t in times:
-            loop.schedule_event(Event(timestamp=t, sender_id=1, receiver_id=1, event_type="X"))
-        popped = [loop._event_queue.pop().timestamp for _ in times]
-        self.assertEqual(popped, sorted(times))
 
 
 class PoissonRunTest(unittest.TestCase):

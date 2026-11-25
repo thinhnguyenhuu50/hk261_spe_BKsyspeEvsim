@@ -32,13 +32,14 @@ Một test đạt khi số job được bảo toàn, không vượt sức chứa
 | Xem luồng bất đồng bộ qua log (10 đoạn chat, 20 s ảo) | `python -m shopbot_sim demo` | < 1 s |
 | Mô phỏng cấu hình mặc định, 10 lần lặp, so với giải tích | `python -m shopbot_sim run` | khoảng 2 phút |
 | Chỉ tính giá trị giải tích | `python -m shopbot_sim analytic` | < 1 s |
-| Kiểm thử verification của mạng (18 test) | `python -m unittest tests.test_shopbot_sim -v` | khoảng 45 s |
+| Kiểm thử verification của mạng (16 test) | `python -m unittest tests.test_shopbot_sim -v` | khoảng 40 s |
+| Kiểm thử các lỗi đã sửa trong bkitevsim (13 test) | `python -m unittest tests.test_bkitevsim_fixes -v` | < 1 s |
 | Validation: 5 cấu hình V1 – V5, mô phỏng so với giải tích | `python -m shopbot_sim validate` | khoảng 8 phút |
 | Kiểm tra độc lập seed: lặp lại validation với bộ seed khác | `python -m shopbot_sim validate --seed 7000` | khoảng 8 phút |
 | Toàn bộ thí nghiệm E1 – E6 → `results\*.csv` | `python -m shopbot_sim experiments` | khoảng 35 – 40 phút |
 | Chạy thử nhanh các thí nghiệm (ghi vào `results\quick\`, không ghi đè kết quả thật) | `python -m shopbot_sim experiments --quick` | khoảng 4 phút |
 | Vẽ hình → `doc\figures\*.png` (cần matplotlib) | `python -m shopbot_sim plots` | vài giây |
-| Chạy mọi test của dự án | `python -m unittest discover -s tests -t . -v` | khoảng 1 phút |
+| Chạy mọi test của dự án (37 test) | `python -m unittest discover -s tests -t . -v` | khoảng 1 phút |
 
 Thời gian đo trên laptop 8 nhân (Ryzen 7 4750U). Các lệnh `run`, `validate` và `experiments` chạy song song trên (số CPU − 1) tiến trình; dùng `--workers N` để đổi. Lệnh `validate` in PASSED khi mọi metric thiết kế đạt; dòng `llm_E_w (info)` chỉ để chẩn đoán.
 
@@ -73,4 +74,5 @@ python -m shopbot_sim analytic --c-llm 9
 | `doc\experiments.md` | Mô tả các thí nghiệm |
 | `doc\validation_evaluation.md` | Verification, validation và đánh giá kết quả |
 | `results\` | Dữ liệu CSV của thí nghiệm và validation |
+| `bkitevsim\` | Framework của môn học, đã sửa các lỗi về thứ tự Event, đồng hồ ảo và timeout (xem `doc\validation_evaluation.md`, mục 1.3) |
 | `shopbot_sim\` | Mã nguồn: `config` (tham số), `engine` (event loop), `model` (các LP), `network` (lắp mạng), `metrics`, `analytic`, `experiments`, `validation`, `plots` |

@@ -19,7 +19,7 @@ Lớp `QueueStationLP` và 6 lớp con trong `bkitevsim/models/queueing.py` đư
 
 Mạng của chatbot chỉ dùng ba mô hình mà thiết kế yêu cầu: `MM1Station` cho Classifier và Write Database, `MMcStation` cho LLM và Read Database, `MMInfStation` cho Reply. Bộ mô phỏng gọi thẳng các lớp này, không sao chép hay sửa chúng.
 
-### 1.2. Bộ mô phỏng mạng (`tests/test_shopbot_sim.py`, 18 test, đều đạt)
+### 1.2. Bộ mô phỏng mạng (`tests/test_shopbot_sim.py`, 16 test, đều đạt)
 
 | Kỹ thuật (Jain ch. 25, slide pe7) | Hiện thực | Kết quả |
 | --- | --- | --- |
@@ -32,15 +32,25 @@ Mạng của chatbot chỉ dùng ba mô hình mà thiết kế yêu cầu: `MM1S
 | Độc lập seed và tái lập | Cùng seed, khác seed | Cùng seed cho kết quả giống hệt; khác seed cho kết quả khác |
 | So với giải tích (nhanh) | 1 lần chạy, cửa sổ 4 000 s | E[R_S2], E[R_S3] và U của 4 node hữu hạn server lệch dưới 5% |
 
-### 1.3. Ba hành vi của framework phải xử lý
+### 1.3. Lỗi của bkitevsim đã sửa trong framework
 
-Không sửa file nào trong `bkitevsim`. Ba hành vi được xử lý bằng lớp con `ShopEventLoop` và `ShopLP` (`shopbot_sim/engine.py`), mỗi hành vi có test riêng:
+Các lỗi dưới đây được sửa trực tiếp trong `bkitevsim/queues/ladder_queue.py` và `bkitevsim/core/logical_coProcess.py`. Mỗi lỗi có test hồi quy trong `tests/test_bkitevsim_fixes.py` (13 test). Trên mã gốc, 11 test thất bại: 9 test báo sai, 2 test treo và bị watchdog dừng sau 20 s. Với bản đã sửa, cả 13 đều đạt.
 
-| Hành vi của framework | Hậu quả nếu bỏ qua | Cách xử lý | Bằng chứng |
-| --- | --- | --- | --- |
-| `BkSysCoEventLoop` chỉ nhường asyncio 3 vòng rồi tăng đồng hồ ảo | Một coroutine cần nhiều vòng hơn sẽ gửi Event với timestamp muộn | Đồng hồ chỉ tăng khi không còn coroutine nào chạy được | Phản ứng tại t = 1 cần 8 vòng: event loop gốc ghi t = 5,0, `ShopEventLoop` ghi t = 1,0 |
-| `LadderQueue` lấy bucket `int(t/width) % 1024` | Sau 1 024·width giây, Event ra khỏi hàng đợi sai thứ tự | `bucket_width = end_time/1000`; Event có timestamp sau `end_time` bị bỏ | 3 000 Event trong 20 000 s: width mặc định 1,0 gây 833 lần đảo thứ tự; `ShopEventLoop` không có lần nào |
-| `wait_for(timeout)` tính bằng giây thực | Vi phạm yêu cầu tách thời gian mô phỏng khỏi thời gian thực | Timeout là Event tự gửi (`CALL_TIMEOUT`), trôi theo thời gian ảo | Test timeout ở mục 1.2 |
+| Lỗi trong mã gốc | Hậu quả | Cách sửa |
+| --- | --- | --- |
+| `LadderQueue` lấy bucket `int(t/width) % 1024` | Sau 1 024·width giây, Event ra khỏi hàng đợi sai thứ tự. Ví dụ 3 000 Event trong 20 000 s với width 1,0: 833 lần đảo thứ tự. | Chỉ số bucket tuyệt đối `int(t // width)`, không còn vòng; thứ tự đúng với mọi width |
+| `BkSysCoEventLoop` chỉ nhường asyncio 3 vòng rồi tăng đồng hồ ảo | Coroutine cần nhiều vòng hơn gửi Event với timestamp muộn. Ví dụ phản ứng tại t = 1 cần 8 vòng bị ghi t = 5,0. | Đồng hồ ảo chỉ tăng khi asyncio không còn coroutine nào chạy được (`_coroutines_runnable`) |
+| Mỗi LP chỉ có một trạng thái chờ | Một coroutine kết thúc trong khi coroutine khác của cùng LP còn chờ, hoặc một coroutine chờ một future thường: LP bị coi là "ready" mãi và đồng hồ không bao giờ tăng (treo) | Quyết định tăng đồng hồ dựa trên hàng đợi của asyncio, không dựa vào cờ trạng thái của LP |
+| `wait_for(timeout)` và `wait_for_multiple(timeout)` tính bằng giây thực; nhánh timeout của `wait_for` còn gọi tên không tồn tại (`EVENT_TIMEOUT_ERROR`) | Vi phạm yêu cầu tách thời gian mô phỏng khỏi thời gian thực (mục 5.1 của đề); timeout làm chương trình lỗi `NameError` | Timeout là bộ hẹn giờ theo thời gian ảo của bộ lập lịch, ném `TIMEOUT_ERROR`. Bộ hẹn giờ bị hủy không kéo đồng hồ tới hạn chót. |
+| `wait_for_multiple` trả về cùng một Event hai lần; `wait_for` bỏ qua Event đã được đệm trước khi gọi | Coroutine xử lý trùng hoặc chờ mãi | Event đã giao cho coroutine đang chờ thì bị xóa khỏi bộ đệm; `wait_for` lấy Event trong bộ đệm trước |
+| Thông báo cuối lần chạy bị đảo ("All LPs terminated" khi vẫn còn LP chờ) | Log gây hiểu nhầm | Phân biệt ba trường hợp: mọi LP đã kết thúc, đã tới `end_time`, LP bị kẹt |
+
+Sửa framework không làm đổi kết quả của nhóm:
+
+- 4 cấu hình của `shopbot_sim` cho kết quả giống hệt từng chữ số trước và sau khi sửa: mặc định, λ = 6,5, c_LLM = 7 với seed khác, và có timeout.
+- Kết quả của 8 test 6 mô hình đơn, test T9-D3b (chạy tới 12 000 s) và các ví dụ `scenarios`, `apps` cũng không đổi.
+- Lý do: các lần chạy trước đó đã né những lỗi này bằng cách làm vòng trong `shopbot_sim`. Lớp con `ShopEventLoop` tự giữ đồng hồ và chọn bucket width theo `end_time`; các phiên chat cùng kết thúc tại horizon. Nay các cách làm vòng đó đã được bỏ: `ShopEventLoop` chỉ còn bộ kiểm tra nhân quả và `asyncio.Runner`.
+- Timeout của lời gọi LLM vẫn là Event tự gửi (`CALL_TIMEOUT`), vì bot chờ future của trạm chứ không dùng `wait_for`.
 
 ### 1.4. Kiểm tra trên toàn bộ dữ liệu thí nghiệm
 

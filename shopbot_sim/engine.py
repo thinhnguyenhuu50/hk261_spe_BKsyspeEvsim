@@ -1,20 +1,10 @@
 """Event loop and logical-process base class for the shop chatbot simulator.
 
-``ShopEventLoop`` extends ``bkitevsim.core.BkSysCoEventLoop`` without editing
-the framework. It corrects three framework behaviours that would otherwise
-bias the results:
-
-* ``LadderQueue`` stores an event in bucket ``int(t / width) % 1024``. Past
-  ``1024 * width`` the index wraps and events leave the queue out of
-  timestamp order. The bucket width is therefore derived from ``end_time``,
-  and :meth:`ShopLP.emit` never queues an event stamped after ``end_time``.
-* ``_run_async`` yields to asyncio only three times before it moves the
-  clock. A task woken by a future that needs more rounds would then act at a
-  later virtual time. Here the clock moves only when no coroutine can run.
-* ``wait_for(timeout=...)`` counts wall-clock seconds. Timeouts in this
-  simulator are self-sent events instead, so they elapse in virtual time.
-
-Every delivered event also passes through a causality check.
+``ShopEventLoop`` is ``bkitevsim.core.BkSysCoEventLoop`` plus two additions:
+every delivered event passes through a causality check, and the loop runs in
+an ``asyncio.Runner``. Virtual-time scheduling itself (events in timestamp
+order, coroutines settled before the clock moves, virtual-time timeouts) is
+done by the framework.
 """
 from __future__ import annotations
 
@@ -27,10 +17,6 @@ from typing import Any, Callable, Dict, List, Optional
 from bkitevsim.core import BkSysCoEventLoop, BkSysCoLogicalProcess, Event
 
 logger = logging.getLogger(__name__)
-
-LADDER_BUCKETS = 1024          # fixed by bkitevsim.queues.LadderQueue
-_BUCKET_MARGIN = 24            # keeps t <= end_time well inside one ladder cycle
-_MAX_SETTLE_ROUNDS = 10_000    # guard against a coroutine that never suspends
 
 
 def quiet_framework_logs() -> None:
@@ -64,7 +50,7 @@ class TraceChecker:
 
 
 class ShopEventLoop(BkSysCoEventLoop):
-    """``BkSysCoEventLoop`` that settles all coroutines before it advances virtual time."""
+    """``BkSysCoEventLoop`` with a causality trace, run inside ``asyncio.Runner``."""
 
     def __init__(self, end_time: float, trace_keep: int = 0,
                  loop_factory: Optional[Callable[[], asyncio.AbstractEventLoop]] = None) -> None:
@@ -78,14 +64,10 @@ class ShopEventLoop(BkSysCoEventLoop):
         """
         if not math.isfinite(end_time) or end_time <= 0:
             raise ValueError("end_time must be a positive finite number")
-        width = max(end_time / (LADDER_BUCKETS - _BUCKET_MARGIN), 1e-6)
-        super().__init__(end_time=end_time, bucket_width=width)
-        self.bucket_width = width
+        super().__init__(end_time=end_time)
         self.trace = TraceChecker(keep=trace_keep)
         self._on_event = self.trace.observe
         self._loop_factory = loop_factory
-        self._settle_rounds = 0
-        self.stats["settle_rounds"] = 0
         self.stats["dropped_after_end"] = 0
 
     def run(self, max_iterations: Optional[int] = None) -> Dict[str, Any]:
@@ -99,36 +81,6 @@ class ShopEventLoop(BkSysCoEventLoop):
         """
         with asyncio.Runner(loop_factory=self._loop_factory) as runner:
             return runner.run(self._run_async(max_iterations))
-
-    def _process_events_at_current_time(self) -> int:
-        """Deliver due events; report progress while asyncio still has ready work.
-
-        A positive return value makes the base ``_run_async`` yield to asyncio
-        again instead of advancing the clock, so tasks woken by a future finish
-        their step (and send their events) at the current virtual time.
-
-        Returns:
-            Number of delivered events, or 1 while coroutines are still runnable.
-        """
-        processed = super()._process_events_at_current_time()
-        if processed:
-            self._settle_rounds = 0
-            return processed
-        if self._asyncio_has_ready_work():
-            if self._settle_rounds < _MAX_SETTLE_ROUNDS:
-                self._settle_rounds += 1
-                self.stats["settle_rounds"] += 1
-                return 1
-            logger.warning("coroutines still runnable after %d rounds at t=%.6f",
-                           self._settle_rounds, self.current_time)
-        self._settle_rounds = 0
-        return 0
-
-    @staticmethod
-    def _asyncio_has_ready_work() -> bool:
-        """Return True when the running asyncio loop has callbacks waiting to run."""
-        loop = asyncio.get_running_loop()
-        return bool(getattr(loop, "_ready", None))  # CPython BaseEventLoop internals
 
 
 def guarded(handler: Callable[[Any, Event], None]) -> Callable[[Any, Event], None]:
@@ -166,7 +118,7 @@ class ShopLP(BkSysCoLogicalProcess):
         """Send ``event_type`` to ``receiver`` at ``now + delay`` without blocking.
 
         Events stamped after ``end_time`` would never be delivered; they are
-        counted and dropped so they cannot wrap the LadderQueue.
+        counted and dropped instead of being queued (as ``QueueStationLP.emit`` does).
 
         Args:
             receiver: Destination LP id.

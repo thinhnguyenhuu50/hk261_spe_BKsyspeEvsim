@@ -145,17 +145,13 @@ class ChatSessionsLP(ShopLP):
     async def _session(self, chat_id: int) -> None:
         """Send one chat's messages: a Poisson stream with rate lambda_chat.
 
-        Each gap is awaited in virtual time, which suspends this session only.
-        Every session ends at the horizon: the framework keeps one wait status
-        per LP, so a session that returned early would mark the LP as ready
-        while its siblings still wait, and the clock would stop.
+        Each gap is awaited in virtual time, which suspends this session only;
+        the session ends after its last message before the horizon.
         """
         rng = random.Random(f"{self.seed}:chat:{chat_id}")
-        horizon = self.cfg.horizon
         while True:
             gap = rng.expovariate(self.cfg.lambda_chat)
-            if self.now + gap >= horizon:
-                await self.wait_until(horizon)
+            if self.now + gap >= self.cfg.horizon:
                 return
             await self.advance_time(gap)
             self._send(chat_id, rng.random() < self.cfg.q)
