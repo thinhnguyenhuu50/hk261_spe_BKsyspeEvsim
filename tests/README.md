@@ -8,7 +8,7 @@ Thư mục chứa toàn bộ mã nguồn kiểm thử đơn vị (*Unit Tests*) 
 
 ```
 tests/
-├── queue_models/                  # Mã nguồn các bài kiểm thử
+├── queue_models/                  # Mã nguồn kiểm thử 6 mô hình hàng đợi đơn
 │   ├── queue_test_support.py      # Module hỗ trợ tính nghiệm giải tích & assert kiểm thử
 │   ├── test_mm1.py                # Unit test M/M/1
 │   ├── test_mm1k.py               # Unit test M/M/1/K (có buffer K > c)
@@ -16,10 +16,16 @@ tests/
 │   ├── test_mmck.py               # Unit test M/M/c/K (có buffer K > c)
 │   ├── test_mminf.py              # Unit test M/M/inf (pure delay, U = E[n_s])
 │   ├── test_mmnn.py               # Unit test M/M/n/n (Erlang loss system)
-│   └── verify_all_queues.py       # Hệ thống kiểm chứng 5 tầng tự động toàn diện
+│   └── verify_all_queues.py       # Hệ thống kiểm chứng 5 tầng cho 6 trạm đơn
+├── queue_networks/                # Mã nguồn kiểm thử mạng hàng đợi bất kỳ
+│   ├── network_solvers.py         # Bộ giải tích thuần Python (Jackson, CTMC, MVA)
+│   ├── test_queue_networks.py     # Unit test 7 kịch bản mạng (Tandem, DAG, Feedback, CTMC, MVA, Constraints)
+│   └── verify_queue_networks.py   # Hệ thống kiểm chứng 4 tầng cho mạng hàng đợi
 ├── results/                       # Báo cáo và dữ liệu nghiệm thu thực nghiệm
-│   ├── verification_results.md    # Báo cáo kiểm chứng chi tiết
-│   └── verification_results.csv   # Dữ liệu định lượng thô (108 dòng x 19 cột)
+│   ├── verification_results.md    # Báo cáo kiểm chứng 6 trạm đơn
+│   ├── verification_results.csv   # Dữ liệu định lượng thô 6 trạm đơn
+│   ├── network_verification_results.md  # Báo cáo kiểm chứng mạng hàng đợi
+│   └── network_verification_results.csv # Dữ liệu định lượng thô mạng hàng đợi
 └── README.md                      # Hướng dẫn này
 ```
 
@@ -39,6 +45,15 @@ Chạy toàn diện 18 kịch bản $\times$ 10 seeds ($180$ lượt chạy), 11
 python -m tests.queue_models.verify_all_queues
 ```
 
+### Cách 3: Chạy Kiểm Thử & Kiểm Chứng Mạng Hàng Đợi Bất Kỳ (`tests/queue_networks/`)
+```bash
+# Unit test nhanh (7 kịch bản: Tandem, DAG, Feedback, Finite CTMC, Closed MVA, Constraints)
+python3 -m unittest discover tests/queue_networks
+
+# Toàn bộ hệ thống kiểm chứng 4 tầng (xuất tests/results/network_verification_results.md & .csv)
+python3 -m tests.queue_networks.verify_queue_networks
+```
+
 ---
 
 ## 3. Quy Ước Ký Hiệu Chuẩn
@@ -46,5 +61,5 @@ python -m tests.queue_models.verify_all_queues
 Toàn bộ kết quả kiểm thử và mã nguồn tuân thủ nghiêm ngặt tập 6 chỉ số theo chuẩn Slide của Thầy:
 $$\{U, p_B, E[n], E[n_q], E[r], E[w]\}$$
 
-* Chi tiết phương pháp luận, 11 kỹ thuật verification và bảng đối chiếu lý thuyết xem tại:  
-  👉 [`refs/verification_methodology.md`](../refs/verification_methodology.md)
+* Phương pháp luận kiểm chứng 6 trạm đơn: [`refs/verification_methodology.md`](../refs/verification_methodology.md)
+* Phương pháp luận & ràng buộc kiểm chứng mạng hàng đợi: [`refs/network_verification_methodology.md`](../refs/network_verification_methodology.md)

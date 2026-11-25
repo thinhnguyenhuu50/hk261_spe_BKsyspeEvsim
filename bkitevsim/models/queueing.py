@@ -12,7 +12,7 @@ import math
 import random
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, Optional
+from typing import Any, Deque, Dict, List, Optional, Tuple
 
 from bkitevsim.core import BkSysCoLogicalProcess, Event
 from .statistics import Tally, TimeAverage
@@ -41,6 +41,8 @@ class QueueJob:
     msg: Any = None
     reply_to: Optional[int] = None
     job_id: int = field(default_factory=lambda: next(_job_ids))
+    network_entered: Optional[float] = None
+    hops: int = 0
 
 
 @dataclass
@@ -61,7 +63,8 @@ class QueueStationLP(BkSysCoLogicalProcess):
     def __init__(self, lp_id: int, name: str, servers: float, capacity: float,
                  mean_service: float, window: tuple, seed: int,
                  downstream: Optional[int] = None, forward_to: Optional[int] = None,
-                 reject_to: Optional[int] = None, error_prob: float = 0.0) -> None:
+                 reject_to: Optional[int] = None, error_prob: float = 0.0,
+                 routing: Optional[Dict[Optional[int], float]] = None) -> None:
         """Create a station.
 
         Args:
@@ -77,6 +80,9 @@ class QueueStationLP(BkSysCoLogicalProcess):
                 ``JOB_ARRIVAL`` (takes precedence over ``downstream``).
             reject_to: LP told about rejections; ``None`` means ``job.reply_to``.
             error_prob: Probability that a finished job reports a failure.
+            routing: Optional probabilistic routing table mapping next station
+                ``lp_id`` (or ``None`` for exiting the network) to probability.
+                Takes precedence over ``forward_to`` and ``downstream``.
         """
         super().__init__(lp_id)
         self.name = name
@@ -89,6 +95,10 @@ class QueueStationLP(BkSysCoLogicalProcess):
         self.forward_to = forward_to
         self.reject_to = reject_to
         self.error_prob = error_prob
+        self.routing = routing
+        self._routing_cdf: Optional[List[Tuple[float, Optional[int]]]] = None
+        if routing is not None:
+            self._routing_cdf = self._build_routing_cdf(routing)
         self.rng = random.Random(seed)
         self._queue: Deque[QueueJob] = deque()
         self._in_service: Dict[int, QueueJob] = {}
@@ -186,15 +196,57 @@ class QueueStationLP(BkSysCoLogicalProcess):
         service = self.rng.expovariate(1.0 / self.mean_service)
         self.emit(self.lp_id, QueueEventType.SERVICE_DONE, job.job_id, delay=service)
 
+    @staticmethod
+    def _build_routing_cdf(
+        routing: Dict[Optional[int], float],
+    ) -> List[Tuple[float, Optional[int]]]:
+        """Validate a probabilistic routing dict and build its cumulative table."""
+        total = 0.0
+        cdf: List[Tuple[float, Optional[int]]] = []
+        for dest, prob in routing.items():
+            if math.isnan(prob) or prob < 0.0 or prob > 1.0 + 1e-9:
+                raise ValueError(f"invalid routing probability {prob} for dest {dest}")
+            if prob > 0.0:
+                total += prob
+                cdf.append((total, dest))
+        if total > 1.0 + 1e-9:
+            raise ValueError(f"routing probabilities sum to {total:.6f} > 1.0")
+        if total < 1.0 - 1e-12:
+            cdf.append((1.0, None))
+        elif cdf:
+            cdf[-1] = (1.0, cdf[-1][1])
+        else:
+            cdf.append((1.0, None))
+        return cdf
+
+    def _select_next_hop(self) -> Optional[int]:
+        """Sample the next station LP id (or None to exit) from ``_routing_cdf``."""
+        assert self._routing_cdf is not None
+        u = self.rng.random()
+        for threshold, dest in self._routing_cdf:
+            if u < threshold:
+                return dest
+        return self._routing_cdf[-1][1]
+
     def _on_service_done(self, job_id: int) -> None:
         """Finish a job, notify the next LP and pull the next queued job."""
         job = self._in_service.pop(job_id, None)
         if job is None:
             return  # completion of a job cancelled earlier: ignore
         self._leave(job_id, cancelled=False)
+        job.hops += 1
         ok = not (self.error_prob and self.rng.random() < self.error_prob)
         self.failed += not ok
-        if self.forward_to is not None:
+        if self._routing_cdf is not None:
+            next_lp = self._select_next_hop()
+            if next_lp is not None:
+                self.emit(next_lp, QueueEventType.JOB_ARRIVAL, job)
+            else:
+                target = self.downstream if self.downstream is not None else job.reply_to
+                if target is not None:
+                    self.emit(target, QueueEventType.JOB_DONE,
+                              QueueStationReply(job, self.name, ok=ok))
+        elif self.forward_to is not None:
             self.emit(self.forward_to, QueueEventType.JOB_ARRIVAL, job)
         else:
             target = self.downstream if self.downstream is not None else job.reply_to
