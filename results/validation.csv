@@ -1,0 +1,86 @@
+case,metric,role,sim_mean,ci95,analytic,rel_error,in_ci,passed
+V1 default,E_R_S2,design,2.64403,0.0481669,2.65557,-0.00434654,1,1
+V1 default,E_R_S3,design,7.62984,0.108581,7.68086,-0.00664188,1,1
+V1 default,E_R_S1,design,0.0888685,0.00027649,0.0888889,-0.000228937,1,1
+V1 default,E_T_err,design,33.2947,1.4096,33.6667,-0.0110477,1,1
+V1 default,P_err,design,0.0201282,0.00084481,0.019802,0.0164726,1,1
+V1 default,reads_S3,design,1.98571,0.0112605,1.9802,0.00278451,1,1
+V1 default,classifier_U,design,0.0999924,0.000262291,0.1,-7.58628e-05,1,1
+V1 default,llm_U,design,0.741509,0.00762117,0.742574,-0.00143448,1,1
+V1 default,read_U,design,0.147012,0.00184509,0.14703,-0.000119494,1,1
+V1 default,reply_U,design,0.448977,0.00293045,0.45,-0.00227366,1,1
+V1 default,write_U,design,0.249918,0.000903091,0.25,-0.000328447,1,1
+V1 default,llm_E_w,diagnostic,0.311094,0.029866,0.33335,-0.0667642,1,
+V1 default,little_classifier,consistency,9.56313e-07,nan,0,nan,0,1
+V1 default,little_llm,consistency,0.00015715,nan,0,nan,0,1
+V1 default,little_read,consistency,1.3994e-05,nan,0,nan,0,1
+V1 default,little_reply,consistency,1.68731e-05,nan,0,nan,0,1
+V1 default,little_write,consistency,2.85533e-06,nan,0,nan,0,1
+V2 light load (lam=2),E_R_S2,design,2.34533,0.0165432,2.32202,0.0100374,0,1
+V2 light load (lam=2),E_R_S3,design,6.67621,0.0579854,6.68217,-0.000892011,1,1
+V2 light load (lam=2),E_R_S1,design,0.0765386,0.000333891,0.0763889,0.00196005,1,1
+V2 light load (lam=2),E_T_err,design,86.7259,5.77988,84.1667,0.030407,1,1
+V2 light load (lam=2),P_err,design,0.0191524,0.00122607,0.019802,-0.0328024,1,1
+V2 light load (lam=2),reads_S3,design,1.97945,0.015261,1.9802,-0.000376598,1,1
+V2 light load (lam=2),classifier_U,design,0.0399946,0.000242191,0.04,-0.000135396,1,1
+V2 light load (lam=2),llm_U,design,0.295999,0.00331284,0.29703,-0.00347159,1,1
+V2 light load (lam=2),read_U,design,0.0585821,0.00135995,0.0588119,-0.00390674,1,1
+V2 light load (lam=2),reply_U,design,0.180144,0.00231424,0.18,0.000799947,1,1
+V2 light load (lam=2),write_U,design,0.100173,0.000513932,0.1,0.00172866,1,1
+V2 light load (lam=2),llm_E_w,diagnostic,0.00103792,0.000619253,0.00118467,-0.123874,1,
+V2 light load (lam=2),little_classifier,consistency,5.07979e-07,nan,0,nan,0,1
+V2 light load (lam=2),little_llm,consistency,0.000203506,nan,0,nan,0,1
+V2 light load (lam=2),little_read,consistency,7.99414e-06,nan,0,nan,0,1
+V2 light load (lam=2),little_reply,consistency,5.36306e-05,nan,0,nan,0,1
+V2 light load (lam=2),little_write,consistency,7.87036e-06,nan,0,nan,0,1
+V3 heavy load (lam=6),E_R_S2,design,3.77548,0.12242,3.87798,-0.026432,1,1
+V3 heavy load (lam=6),E_R_S3,design,11.0171,0.422514,11.3268,-0.0273446,1,1
+V3 heavy load (lam=6),E_R_S1,design,0.0940674,0.000402225,0.0941558,-0.000939636,1,1
+V3 heavy load (lam=6),E_T_err,design,28.2145,1.47257,28.0556,0.00566565,1,1
+V3 heavy load (lam=6),P_err,design,0.0197955,0.000948188,0.019802,-0.000328934,1,1
+V3 heavy load (lam=6),reads_S3,design,1.98491,0.0130375,1.9802,0.00237831,1,1
+V3 heavy load (lam=6),classifier_U,design,0.120041,0.000303861,0.12,0.000342654,1,1
+V3 heavy load (lam=6),llm_U,design,0.888079,0.00670003,0.891089,-0.00337845,1,1
+V3 heavy load (lam=6),read_U,design,0.176748,0.00166985,0.176436,0.00176946,1,1
+V3 heavy load (lam=6),reply_U,design,0.538106,0.00355471,0.54,-0.00350676,1,1
+V3 heavy load (lam=6),write_U,design,0.300073,0.00098943,0.3,0.000242432,1,1
+V3 heavy load (lam=6),llm_E_w,diagnostic,1.45072,0.129829,1.55525,-0.0672101,1,
+V3 heavy load (lam=6),little_classifier,consistency,3.62576e-06,nan,0,nan,0,1
+V3 heavy load (lam=6),little_llm,consistency,0.000158203,nan,0,nan,0,1
+V3 heavy load (lam=6),little_read,consistency,2.7025e-05,nan,0,nan,0,1
+V3 heavy load (lam=6),little_reply,consistency,4.57882e-05,nan,0,nan,0,1
+V3 heavy load (lam=6),little_write,consistency,6.63203e-06,nan,0,nan,0,1
+V4 c_LLM=7,E_R_S2,design,3.35571,0.10181,3.44331,-0.0254393,1,1
+V4 c_LLM=7,E_R_S3,design,9.77705,0.282457,10.0285,-0.0250697,1,1
+V4 c_LLM=7,E_R_S1,design,0.0888246,0.000425004,0.0888889,-0.000722904,1,1
+V4 c_LLM=7,E_T_err,design,33.8742,1.47923,33.6667,0.00616304,1,1
+V4 c_LLM=7,P_err,design,0.0197658,0.000834899,0.019802,-0.00182889,1,1
+V4 c_LLM=7,reads_S3,design,1.98677,0.012979,1.9802,0.00331861,1,1
+V4 c_LLM=7,classifier_U,design,0.0999924,0.000262291,0.1,-7.58628e-05,1,1
+V4 c_LLM=7,llm_U,design,0.84649,0.00779029,0.848656,-0.00255267,1,1
+V4 c_LLM=7,read_U,design,0.147085,0.001855,0.14703,0.000379382,1,1
+V4 c_LLM=7,reply_U,design,0.449035,0.00286791,0.45,-0.00214381,1,1
+V4 c_LLM=7,write_U,design,0.249928,0.000891696,0.25,-0.000287313,1,1
+V4 c_LLM=7,llm_E_w,diagnostic,1.02984,0.0878193,1.12109,-0.0813923,0,
+V4 c_LLM=7,little_classifier,consistency,9.56313e-07,nan,0,nan,0,1
+V4 c_LLM=7,little_llm,consistency,0.000161303,nan,0,nan,0,1
+V4 c_LLM=7,little_read,consistency,5.53955e-05,nan,0,nan,0,1
+V4 c_LLM=7,little_reply,consistency,5.57673e-05,nan,0,nan,0,1
+V4 c_LLM=7,little_write,consistency,1.84371e-05,nan,0,nan,0,1
+V5 p=0.6,E_R_S2,design,4.60023,0.251063,4.83454,-0.0484657,1,1
+V5 p=0.6,E_R_S3,design,15.635,0.941405,16.4662,-0.0504791,1,1
+V5 p=0.6,E_R_S1,design,0.0889725,0.000361694,0.0888889,0.000940305,1,1
+V5 p=0.6,E_T_err,design,27.1701,1.4634,27.0667,0.00381991,1,1
+V5 p=0.6,P_err,design,0.0246338,0.00124539,0.0246305,0.000130968,1,1
+V5 p=0.6,reads_S3,design,2.47391,0.0133658,2.46305,0.00440685,1,1
+V5 p=0.6,classifier_U,design,0.0999924,0.000262291,0.1,-7.58628e-05,1,1
+V5 p=0.6,llm_U,design,0.922334,0.0101606,0.923645,-0.00141969,1,1
+V5 p=0.6,read_U,design,0.220344,0.00239195,0.219458,0.00403516,1,1
+V5 p=0.6,reply_U,design,0.449066,0.00306493,0.45,-0.00207462,1,1
+V5 p=0.6,write_U,design,0.249941,0.000918395,0.25,-0.000237947,1,1
+V5 p=0.6,llm_E_w,diagnostic,2.26648,0.263091,2.51232,-0.0978542,1,
+V5 p=0.6,little_classifier,consistency,9.56313e-07,nan,0,nan,0,1
+V5 p=0.6,little_llm,consistency,0.000282149,nan,0,nan,0,1
+V5 p=0.6,little_read,consistency,2.13244e-05,nan,0,nan,0,1
+V5 p=0.6,little_reply,consistency,5.71043e-05,nan,0,nan,0,1
+V5 p=0.6,little_write,consistency,2.32953e-06,nan,0,nan,0,1

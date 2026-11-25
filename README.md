@@ -4,6 +4,12 @@
 
 ---
 
+## Shop chatbot simulation (group SPE-TN-001)
+
+The queueing network of our shop chatbot is simulated by the `shopbot_sim` package on top of this
+framework. See [MANUAL.md](MANUAL.md) for the commands (Windows, plain `python`), `doc/` for the
+workload, experiments, validation and evaluation, and `diagrams/` for the draw.io diagrams.
+
 ## Overview
 
 BkitEvsim is a simulation framework designed for system performance evaluation and simulation. Built for HCMC University of Technology (VNU-HCM) Course CO3007, this framework provides both synchronous and coroutine-based simulation capabilities with multiple dispatcher options.
