@@ -1,0 +1,52 @@
+% =====================================================================
+% File 01 - Tổng quan và tóm tắt Phase 1
+% Người phụ trách: Người A
+% Đáp ứng đề (mục 6.2): "The Phase 1 submission" + bối cảnh cho cả báo cáo
+% Độ dài gợi ý: 1,5 - 2 trang
+% =====================================================================
+\section{Tổng quan hệ thống và tóm tắt thiết kế (Phase 1)}
+
+\subsection*{Nên viết gì}
+\begin{itemize}
+  \item Một đoạn giới thiệu hệ thống: nền tảng chat của cửa hàng, trợ lý ảo dùng
+        LLM trả lời các tin \texttt{/ask}, mọi tin được lưu vào database, xử lý
+        kiểu non-blocking.
+  \item Tóm tắt queueing network 5 node (mạng Jackson mở) và mô hình dùng cho
+        từng node:
+        Classifier (M/M/1, 0,02 s), LLM (M/M/c, $c_{\mathrm{LLM}}=8$, 2 s, lỗi $f=0{,}01$),
+        Read Database (M/M/c, $c_{\mathrm{read}}=2$, 0,2 s), Reply (M/M/$\infty$, 0,3 s),
+        Write Database (M/M/1, 0,05 s).
+  \item Ba loại service: S1 (tin thường), S2 (câu hỏi không đọc dữ liệu),
+        S3 (câu hỏi có đọc dữ liệu, có thể lặp LLM $\leftrightarrow$ Read), và
+        trường hợp lỗi LLM.
+  \item Hai goal: \textbf{G1} -- cần bao nhiêu server LLM; \textbf{G2} -- node nào
+        quá tải trước và phục vụ tối đa bao nhiêu đoạn chat.
+  \item Metric và ngưỡng: $E[R_{S2}] \le 3$ s, $E[R_{S3}] \le 9$ s, $U_i$,
+        $\lambda_{\max}$, $E[T_{err}]$.
+  \item Bảng factor và các mức khảo sát (chép gọn từ Bảng 2.4 của thiết kế).
+  \item Một câu nói rõ: báo cáo Phase 1 đầy đủ được nộp kèm trong file
+        \texttt{Spe-Ass-final-SPE-TN-001.zip}.
+\end{itemize}
+
+\subsection*{Tham khảo}
+\begin{itemize}
+  \item \texttt{design.pdf}: mục 1.1 -- 1.4 (hệ thống, Hình 1.1, giả định),
+        mục 2.1 -- 2.3 (metric, Bảng 2.2 -- 2.4).
+  \item \texttt{doc/workload.md}, mục 2: bảng service demand $D_i$ (dùng lại
+        nếu muốn nêu sớm rằng LLM là node nặng nhất).
+  \item \texttt{hk261\_BKsyspeEvsim.pdf}, mục 6.1 -- 6.2: danh sách nội dung phải nộp.
+\end{itemize}
+
+\subsection*{Kết quả ngắn gọn cần nêu}
+\begin{itemize}
+  \item Chỉ là phần tóm tắt, \textbf{không} đưa số liệu mô phỏng vào đây. Có thể
+        thêm một câu ``Kết quả chính: $c_{\mathrm{LLM}}=8$ là đủ; LLM là nút thắt
+        cổ chai; tối đa khoảng 54 -- 55 đoạn chat'' để người đọc nắm ngay.
+\end{itemize}
+
+\subsection*{Lưu ý}
+\begin{itemize}
+  \item Viết ngắn, không chép nguyên văn \texttt{design.pdf}; chỉ giữ hình
+        queueing network và 2 bảng (node, factor).
+  \item Dùng dấu phẩy thập phân như thiết kế ($5{,}4$ chứ không phải 5.4).
+\end{itemize}

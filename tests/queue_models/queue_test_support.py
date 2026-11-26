@@ -177,7 +177,7 @@ def run_queue_model_test(
         SimulationOptions(
             end_time=end_time,
             dispatcher="sequential",
-            # Keep all timestamps inside the LadderQueue's 1024-bucket cycle.
+            # About 1000 ladder buckets over the run (bucket width only affects speed).
             bucket_width=max(end_time / 1000.0, 1e-3),
         ),
         models={"station": station_type, "source": PoissonArrivalLP},

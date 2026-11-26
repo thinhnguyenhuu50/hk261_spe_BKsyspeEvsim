@@ -32,24 +32,36 @@ T = TypeVar('T', bound=Event)
 class LadderQueue(Generic[T]):
     """
     A Ladder Queue implementation.
-       
+
+    Bucket ``k`` holds the events with ``k * bucket_width <= timestamp <
+    (k + 1) * bucket_width``. Bucket indices are absolute (never wrapped), so
+    events leave the queue in timestamp order for any ``bucket_width`` and
+    any simulation length; ties keep their insertion (FIFO) order.
+
     Attributes:
         bucket_width: Time range covered by each bucket.
-        num_buckets: Number of buckets in the ladder (circular buffer).
+        num_buckets: Kept for API compatibility; the buckets live in a dict
+            and are not limited in number.
         _buckets: A dictionary mapping bucket index to list of events
-        _bucket_boundaries: A sorted list of bucket boundaries (timestamps) bucket min timestamps
+        _bucket_boundaries: A sorted list of the non-empty bucket indices
         _min_bucket_idx: Current minimum bucket index for fast access
         _max_bucket_idx: Current maximum bucket index for fast access
         _entry_count: Entry counter
     """
-    
+
     def __init__(self, bucket_width: float = 1.0, num_buckets: int = 1024):
         """Initialize the Ladder Queue.
-        
+
         Args:
             bucket_width: Time range covered by each bucket. Defaults to 1.0.
-            num_buckets: Number of buckets in the ladder (circular buffer). Defaults to 1024.
+            num_buckets: Kept for API compatibility (no longer a circular
+                buffer size). Defaults to 1024.
+
+        Raises:
+            ValueError: If ``bucket_width`` is not positive.
         """
+        if not bucket_width > 0:
+            raise ValueError("bucket_width must be > 0")
         self.bucket_width = bucket_width
         self.num_buckets = num_buckets
         self._buckets: Dict[int, List[T]] = defaultdict(list)
@@ -68,8 +80,11 @@ class LadderQueue(Generic[T]):
             
         Returns:
             The bucket index for the given timestamp.
+
+        The index is absolute: a modulo (circular ladder) would map a late
+        timestamp to a low index and pop it before earlier events.
         """
-        return int(timestamp / self.bucket_width) % self.num_buckets
+        return int(timestamp // self.bucket_width)
     
     def _get_bucket_min_time(self, bucket_idx: int) -> float:
         """Get the minimum timestamp for a bucket index.
@@ -106,9 +121,11 @@ class LadderQueue(Generic[T]):
             if self._max_bucket_idx is None or bucket_idx > self._max_bucket_idx:
                 self._max_bucket_idx = bucket_idx
             
-            # Update the state bucket boundaries
-            if bucket_idx not in self._bucket_boundaries:
-                bisect.insort(self._bucket_boundaries, bucket_idx)
+            # Update the sorted list of non-empty bucket indices
+            bounds = self._bucket_boundaries
+            i = bisect.bisect_left(bounds, bucket_idx)
+            if i == len(bounds) or bounds[i] != bucket_idx:
+                bounds.insert(i, bucket_idx)
 
             self._entry_count += 1            
             self._size += 1
@@ -231,10 +248,10 @@ class LadderQueue(Generic[T]):
             return None
     
     def peek_timestamp(self) -> Optional[float]:
-        """Get the item.
-        
+        """Return the smallest timestamp in the queue without removing it.
+
         Returns:
-            The return item.
+            The smallest timestamp, or None if the queue is empty.
         """
         with self._lock:
             if self._size == 0 or self._min_bucket_idx is None:
@@ -243,19 +260,8 @@ class LadderQueue(Generic[T]):
             if bucket:
                 return bucket[0][0]
             return None
-        
-            min_ts = None
-            for bucket in self._buckets.values():
-                if bucket:
-                    local_min = min(item[0] for item in bucket)
-                    if min_ts is None or local_min < min_ts:
-                        min_ts = local_min
-                        
-            return min_ts
 
 
-
-    
     def is_empty(self) -> bool:
         """Check if the queue is empty.
         

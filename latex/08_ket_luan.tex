@@ -1,0 +1,37 @@
+% =====================================================================
+% File 08 - Kết luận, khuyến nghị và giới hạn
+% Người phụ trách: Người C
+% Đáp ứng đề (mục 7.2, Part 2): "analyze the results" (kết luận cuối);
+%                chuẩn bị cho Phase 3 (Steps 9 - 10: diễn giải thống kê)
+% Độ dài gợi ý: 1 trang
+% =====================================================================
+\section{Kết luận và khuyến nghị}
+
+\subsection*{Nên viết gì}
+\begin{itemize}
+  \item Trả lời thẳng G1 và G2, mỗi goal 1 -- 2 câu, có số liệu.
+  \item Khuyến nghị vận hành, đánh số (tăng $c_{\mathrm{LLM}}$, theo dõi $p$ và $q$,
+        giảm số vòng đọc database, $c_{\mathrm{read}}=1$ là đủ).
+  \item Giới hạn của đánh giá (tham số là giả định, LLM thực có đuôi dài hơn
+        exponential, không có burst).
+  \item (Tùy chọn) Hướng mở rộng: thử phân phối service time khác, workload theo giờ.
+\end{itemize}
+
+\subsection*{Tham khảo}
+\begin{itemize}
+  \item \texttt{doc/validation\_evaluation.md}, mục 3.6 -- nguồn chính.
+  \item \texttt{python -m shopbot\_sim analytic --c-llm 9} (và 10): số liệu
+        cho khuyến nghị ``mỗi server thêm nâng $\lambda_{\max}$ khoảng 0,8 tin/s''.
+  \item \texttt{doc/workload.md}, mục 4 (giới hạn của workload).
+\end{itemize}
+
+\subsection*{Kết quả ngắn gọn cần nêu}
+\begin{enumerate}
+  \item \textbf{G1}: cần ít nhất 8 server LLM (đúng cấu hình hiện tại).
+  \item \textbf{G2}: LLM là nút thắt; tối đa khoảng 54 -- 55 đoạn chat
+        ($\lambda_{\max} \approx 5{,}4$ -- $5{,}5$ tin/s); mất ổn định ở 67 đoạn chat.
+  \item Mỗi server LLM thêm $\approx$ +0,8 tin/s (+8 đoạn chat):
+        $c_{\mathrm{LLM}}=9 \to 63$ chat, $c_{\mathrm{LLM}}=10 \to 71$ chat.
+        Thêm database hay Classifier không có tác dụng.
+  \item Nếu $p$ tăng lên 0,6 thì 8 server không còn đủ.
+\end{enumerate}

@@ -1,0 +1,47 @@
+% =====================================================================
+% File 03 - Mô tả workload
+% Người phụ trách: Người B
+% Đáp ứng đề (mục 6.2): "A description of the workload"
+% Độ dài gợi ý: 1,5 - 2 trang
+% =====================================================================
+\section{Mô tả workload}
+
+\subsection*{Nên viết gì}
+\begin{itemize}
+  \item \textbf{Tham số workload}: $N_{chat}=50$, $\lambda_{chat}=0{,}1$ tin/s,
+        $\lambda = N_{chat}\lambda_{chat} = 5$ tin/s, $q=0{,}3$, $p=0{,}5$
+        (kèm các mức khảo sát).
+  \item \textbf{Các loại tin và tỉ lệ chính xác}: S1 = 0,700; S2 = 0,1485;
+        S3 = 0,1456; lỗi = 0,0059. Giải thích vì sao tỉ lệ câu hỏi lỗi là
+        $f/(1-(1-f)p) \approx 2f$ chứ không phải $f$ như Bảng 1.1 của thiết kế.
+  \item \textbf{Service demand}: bảng $V_i$, $S_i$, $D_i$, $D_i/c_i$, $U_i$ tại
+        $\lambda=5$ và mức $\lambda$ làm $U_i=1$. Đây là lập luận cơ sở cho
+        việc LLM là nút thắt (bão hòa ở $\lambda = 6{,}73$).
+  \item \textbf{Cách bộ mô phỏng sinh workload}: N\_chat coroutine, mỗi coroutine
+        \texttt{await advance\_time(Exp($\lambda_{chat}$))}; chọn loại tin bằng $u<q$;
+        nhánh đọc dữ liệu $u<p$; lỗi qua \texttt{error\_prob} của trạm; seed riêng
+        cho từng dòng ngẫu nhiên (SHA-256), common random numbers.
+  \item \textbf{Kiểm tra workload sinh ra} (khoảng cách giữa tin có CV $\approx 1$,
+        số tin trong 20 s khớp Poisson).
+  \item \textbf{Giới hạn}: arrival rate không đổi, không có burst, tin độc lập.
+\end{itemize}
+
+\subsection*{Tham khảo}
+\begin{itemize}
+  \item \texttt{doc/workload.md} (toàn bộ, mục 1 -- 4) -- nguồn chính, chuyển bảng
+        Markdown sang \texttt{tabular}.
+  \item \texttt{design.pdf}, Bảng 1.1, 2.3, 2.4.
+  \item \texttt{shopbot\_sim/config.py} (giá trị mặc định),
+        \texttt{shopbot\_sim/model.py} (\texttt{ChatSessionsLP}),
+        \texttt{shopbot\_sim/network.py} (\texttt{stream\_seed}).
+  \item \texttt{shopbot\_sim/analytic.py}, hàm \texttt{traffic}: traffic equations.
+  \item Cột \texttt{*\_lam} trong \texttt{results/summary.csv}: arrival rate đo tại từng node.
+\end{itemize}
+
+\subsection*{Kết quả ngắn gọn cần nêu}
+\begin{itemize}
+  \item Workload mặc định đưa LLM lên $U_{LLM} = 0{,}74$; các node khác $\le 0{,}25$.
+  \item Mỗi câu hỏi gọi LLM trung bình $1/(1-(1-f)p) = 1{,}98$ lần.
+  \item Số tin trong 20 s ($\lambda=1$, 300 seed): trung bình 20,2, phương sai 21,4
+        $\Rightarrow$ đúng Poisson.
+\end{itemize}

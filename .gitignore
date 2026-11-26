@@ -221,3 +221,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Smoke-test output of `python -m shopbot_sim experiments --quick`
+results/quick/
