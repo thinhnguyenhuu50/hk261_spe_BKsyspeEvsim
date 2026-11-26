@@ -1,0 +1,72 @@
+% =====================================================================
+% File 07 - Kết quả thí nghiệm và phân tích (evaluation)
+% Người phụ trách: Người B
+% Đáp ứng đề (mục 6.2): "Validation and evaluation" - phần evaluation
+%                (mục 7.2, Part 2): "analyze the results",
+%                "Create clear visualizations to communicate the findings"
+% Độ dài gợi ý: 4 - 5 trang (phần nặng nhất, nhiều hình)
+% =====================================================================
+\section{Kết quả và phân tích}
+
+\subsection*{Nên viết gì}
+Mỗi tiểu mục theo khuôn: \emph{1 hình $\to$ 1 bảng gọn $\to$ 2 -- 4 gạch đầu dòng
+kết luận}. Mọi số liệu ghi kèm nửa độ rộng CI 95\%.
+\begin{enumerate}
+  \item \textbf{Warm-up}: chứng minh warm-up 1\,000 s là đủ.
+  \item \textbf{G1 -- số server LLM (E1)}: bảng $c_{\mathrm{LLM}}$ -- $U_{LLM}$ --
+        $E[R_{S2}]$ -- $E[R_{S3}]$ -- đạt/không.
+  \item \textbf{G2 -- nút thắt và số đoạn chat tối đa (E2)}: hai hình
+        (thời gian phản hồi, utilization), bảng 11 mức $\lambda$.
+  \item \textbf{Độ nhạy theo $q$, $p$, $c_{\mathrm{read}}$ (E3 -- E5)}.
+  \item \textbf{Tầm quan trọng của factor (E6)}: bảng \% biến thiên được giải
+        thích; lưu ý alias của thiết kế $2^{5-1}$.
+\end{enumerate}
+
+\subsection*{Tham khảo}
+\begin{itemize}
+  \item \texttt{doc/validation\_evaluation.md}, mục 3.1 -- 3.5 -- nguồn chính
+        (bảng đã có sẵn, chỉ cần chuyển sang \texttt{tabular}).
+  \item Dữ liệu: \texttt{results/summary.csv} (E1 -- E5),
+        \texttt{results/factorial\_effects.csv} và \texttt{factorial\_runs.csv} (E6),
+        \texttt{results/warmup.csv}.
+  \item Hình trong \texttt{doc/figures/}:
+        \begin{itemize}
+          \item \texttt{fig\_warmup.png} -- warm-up;
+          \item \texttt{fig\_e1\_c\_llm.png} -- G1;
+          \item \texttt{fig\_e2\_response.png}, \texttt{fig\_e2\_utilization.png} -- G2;
+          \item \texttt{fig\_sensitivity.png} -- E3 -- E5;
+          \item \texttt{fig\_factorial.png} -- E6.
+        \end{itemize}
+  \item Vẽ lại hình: \texttt{python -m shopbot\_sim plots}
+        (code ở \texttt{shopbot\_sim/plots.py}).
+\end{itemize}
+
+\subsection*{Kết quả ngắn gọn cần nêu}
+\begin{itemize}
+  \item \textbf{Warm-up}: ổn định sau khoảng 300 s ($\lambda=5$) và
+        600 -- 1\,000 s ($\lambda=6{,}5$).
+  \item \textbf{G1}: $c_{\mathrm{LLM}}=8$ là mức nhỏ nhất đạt cả hai ngưỡng:
+        $E[R_{S2}]=2{,}64\pm0{,}05$ s, $E[R_{S3}]=7{,}63\pm0{,}11$ s.
+        Với $c_{\mathrm{LLM}}=7$ cả hai đều vượt (3,36 s và 9,78 s).
+        Từ 10 lên 12 server gần như không còn lợi.
+  \item \textbf{G2}: LLM là nút thắt ($U_{LLM}$ tăng 0,149 mỗi tin/s, bão hòa ở
+        $\lambda=6{,}73$ $\approx$ 67 đoạn chat; lúc đó Write chỉ 34\%, Read 20\%,
+        Classifier 13\%).
+        $\lambda_{\max}=5{,}4$ tin/s (\textbf{54 đoạn chat}) trên các mức đã chạy,
+        5,50 theo giải tích; ngưỡng S2 bị vượt trước. Dư địa khoảng 10\%.
+        Ở 65 đoạn chat $E[R_{S3}]=23{,}6$ s (gấp 3).
+  \item \textbf{$E[T_{err}]$}: 168 s (10 chat) $\to$ 33 s (50 chat) $\to$ 26 s (65 chat).
+  \item \textbf{Độ nhạy}: $p$ nguy hiểm nhất ($p=0{,}6$: $U_{LLM}=0{,}92$,
+        $E[R_{S3}]=15{,}6$ s, không đạt); $q$ tăng tải tuyến tính;
+        $c_{\mathrm{read}}$ không đáng kể.
+  \item \textbf{E6}: $p$ giải thích 93\% biến thiên của $E[R_{S3}]$;
+        $U_{LLM}$ do $p$ (34\%), $c_{\mathrm{LLM}}$ (26\%), $q$ (26\%), $\lambda$ (8\%);
+        $E[R_{S2}]$ dàn đều cho nhiều hiệu ứng và tương tác (tính phi tuyến của hàng đợi).
+\end{itemize}
+
+% Mẫu chèn hình:
+% \begin{figure}[h]
+%   \centering
+%   \includegraphics[width=0.8\linewidth]{../doc/figures/fig_e1_c_llm.png}
+%   \caption{E1: thời gian phản hồi theo số server LLM}
+% \end{figure}

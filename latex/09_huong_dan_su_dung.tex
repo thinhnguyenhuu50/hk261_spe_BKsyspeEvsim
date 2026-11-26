@@ -1,0 +1,44 @@
+% =====================================================================
+% File 09 - Hướng dẫn sử dụng (user manual)
+% Người phụ trách: Người A
+% Đáp ứng đề (mục 6.2): "A user manual"
+% Độ dài gợi ý: 1,5 - 2 trang
+% =====================================================================
+\section{Hướng dẫn sử dụng}
+
+\subsection*{Nên viết gì}
+\begin{itemize}
+  \item \textbf{Chuẩn bị}: Windows 10/11, Python $\ge$ 3.11, chỉ thư viện chuẩn;
+        matplotlib chỉ cần cho lệnh vẽ hình. Chạy tại thư mục gốc dự án bằng
+        \texttt{python -m \dots} (không dùng Makefile).
+  \item \textbf{Kiểm thử 6 mô hình hàng đợi đơn}: bảng mô hình -- lớp -- lệnh
+        \texttt{python -m unittest tests.queue\_models.test\_mm1 -v}, \dots
+  \item \textbf{Chạy bộ mô phỏng chatbot}: bảng lệnh \texttt{demo}, \texttt{run},
+        \texttt{analytic}, \texttt{validate}, \texttt{experiments}
+        (\texttt{--quick}), \texttt{plots} kèm thời gian chạy.
+  \item \textbf{Tùy chọn dòng lệnh}: \texttt{--lam}/\texttt{--n-chat},
+        \texttt{--c-llm}, \texttt{--c-read}, \texttt{--q}, \texttt{--p}, \texttt{--f},
+        \texttt{--warmup}, \texttt{--window}, \texttt{--reps}, \texttt{--seed},
+        \texttt{--workers}; 2 -- 3 ví dụ.
+  \item \textbf{Cách đọc kết quả của lệnh \texttt{run}} (trung bình, CI, giải tích,
+        sai số, đạt ngưỡng hay không). Nên chụp 1 ảnh màn hình output.
+  \item \textbf{Cấu trúc file nộp} \texttt{Spe-Ass-final-SPE-TN-001.zip}: thư mục
+        nào chứa gì.
+\end{itemize}
+
+\subsection*{Tham khảo}
+\begin{itemize}
+  \item \texttt{MANUAL.md} (mục 1 -- 4) -- nguồn chính, gần như chuyển thẳng sang LaTeX.
+  \item \texttt{shopbot\_sim/\_\_main\_\_.py}, hàm \texttt{build\_parser}: danh sách
+        tùy chọn chính xác.
+  \item \texttt{tests/README.md}.
+  \item Dùng môi trường \texttt{verbatim} hoặc gói \texttt{listings} cho các lệnh PowerShell.
+\end{itemize}
+
+\subsection*{Kết quả ngắn gọn cần nêu}
+\begin{itemize}
+  \item \texttt{python -m unittest discover -s tests -t . -v}: 37 test, khoảng 1 phút.
+  \item \texttt{validate}: khoảng 8 phút, in PASSED; \texttt{experiments}: khoảng
+        36 phút trên laptop 8 nhân; \texttt{--quick}: khoảng 4 phút, ghi vào
+        \texttt{results/quick} (không ghi đè kết quả thật).
+\end{itemize}

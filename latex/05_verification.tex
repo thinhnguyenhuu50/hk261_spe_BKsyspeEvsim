@@ -1,0 +1,51 @@
+% =====================================================================
+% File 05 - Verification
+% Người phụ trách: Người C
+% Đáp ứng đề (mục 5.1 + 6.2): "Validation and evaluation" - phần
+%                verification ("Are we building the system right?")
+%                (mục 7.2, Part 2): "Conduct tests, collect data"
+% Độ dài gợi ý: 2 - 2,5 trang
+% =====================================================================
+\section{Verification}
+
+\subsection*{Nên viết gì}
+\begin{itemize}
+  \item Định nghĩa ngắn verification theo đề: hiện thực có đúng mô hình thiết kế
+        không (logical consistency, component testing, trace analysis).
+  \item \textbf{Mức 1 -- 6 mô hình hàng đợi đơn}: 8 unit test và bộ
+        \texttt{verify\_all\_queues} (18 kịch bản $\times$ 10 seed); chỉ trích bảng
+        tổng hợp.
+  \item \textbf{Mức 2 -- mạng chatbot}: bảng ``kỹ thuật -- cách làm -- kết quả''
+        gồm: mô hình tất định (S2 hiện tại $t_0+2{,}32$ s, S3 đọc 2 lần tại
+        $t_0+7{,}72$ s), hành vi non-blocking, vòng đời task (timeout, cancel),
+        trace và nhân quả, anti-bugging (bảo toàn job), suy biến ($q=0$, $p=0$),
+        độc lập seed, so nhanh với giải tích.
+  \item \textbf{Mức 3 -- lỗi của framework bkitevsim đã sửa}: bảng lỗi -- hậu quả --
+        cách sửa (LadderQueue bucket vòng, đồng hồ ảo tăng sớm, LP treo, timeout
+        theo giờ thực, Event trùng). Nêu rõ: sửa xong kết quả của nhóm không đổi.
+  \item \textbf{Kiểm tra trên toàn bộ dữ liệu thí nghiệm}: số Event, vi phạm nhân
+        quả, kiểm tra bảo toàn.
+\end{itemize}
+
+\subsection*{Tham khảo}
+\begin{itemize}
+  \item \texttt{doc/validation\_evaluation.md}, mục 1 (1.1 -- 1.4) -- nguồn chính.
+  \item \texttt{tests/test\_shopbot\_sim.py} (16 test mạng),
+        \texttt{tests/test\_bkitevsim\_fixes.py} (13 test framework),
+        \texttt{tests/queue\_models/test\_*.py} (8 test).
+  \item \texttt{tests/results/verification\_results.md} và \texttt{.csv}.
+  \item \texttt{shopbot\_sim/metrics.py}, hàm \texttt{verification\_checks};
+        \texttt{shopbot\_sim/engine.py}, lớp \texttt{TraceChecker}.
+  \item \texttt{refs/verification\_methodology.md},
+        \texttt{refs/queues\_verification\_methodology.md}: tên các kỹ thuật (Jain ch.~25).
+  \item Các file sửa: \texttt{bkitevsim/queues/ladder\_queue.py},
+        \texttt{bkitevsim/core/logical\_coProcess.py}.
+\end{itemize}
+
+\subsection*{Kết quả ngắn gọn cần nêu}
+\begin{itemize}
+  \item 37/37 test đạt (8 mô hình đơn + 16 mạng + 13 framework).
+  \item Trên mã gốc bkitevsim, 11/13 test hồi quy thất bại (9 sai, 2 treo).
+  \item 200 lần chạy E1 -- E5, 110,4 triệu Event: 0 vi phạm nhân quả, mọi phép
+        kiểm tra bảo toàn đều đạt.
+\end{itemize}
