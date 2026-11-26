@@ -1,44 +1,113 @@
-% =====================================================================
-% File 09 - Hướng dẫn sử dụng (user manual)
-% Người phụ trách: Người A
-% Đáp ứng đề (mục 6.2): "A user manual"
-% Độ dài gợi ý: 1,5 - 2 trang
-% =====================================================================
 \section{Hướng dẫn sử dụng}
+\label{sec:huong-dan-su-dung}
 
-\subsection*{Nên viết gì}
+\subsection{Môi trường và chuẩn bị}
 \begin{itemize}
-  \item \textbf{Chuẩn bị}: Windows 10/11, Python $\ge$ 3.11, chỉ thư viện chuẩn;
-        matplotlib chỉ cần cho lệnh vẽ hình. Chạy tại thư mục gốc dự án bằng
-        \texttt{python -m \dots} (không dùng Makefile).
-  \item \textbf{Kiểm thử 6 mô hình hàng đợi đơn}: bảng mô hình -- lớp -- lệnh
-        \texttt{python -m unittest tests.queue\_models.test\_mm1 -v}, \dots
-  \item \textbf{Chạy bộ mô phỏng chatbot}: bảng lệnh \texttt{demo}, \texttt{run},
-        \texttt{analytic}, \texttt{validate}, \texttt{experiments}
-        (\texttt{--quick}), \texttt{plots} kèm thời gian chạy.
-  \item \textbf{Tùy chọn dòng lệnh}: \texttt{--lam}/\texttt{--n-chat},
-        \texttt{--c-llm}, \texttt{--c-read}, \texttt{--q}, \texttt{--p}, \texttt{--f},
-        \texttt{--warmup}, \texttt{--window}, \texttt{--reps}, \texttt{--seed},
-        \texttt{--workers}; 2 -- 3 ví dụ.
-  \item \textbf{Cách đọc kết quả của lệnh \texttt{run}} (trung bình, CI, giải tích,
-        sai số, đạt ngưỡng hay không). Nên chụp 1 ảnh màn hình output.
-  \item \textbf{Cấu trúc file nộp} \texttt{Spe-Ass-final-SPE-TN-001.zip}: thư mục
-        nào chứa gì.
+  \item \textbf{Hệ điều hành và Python}: Windows 10/11 (PowerShell hoặc cmd), Python $\ge 3.11$ (đã kiểm thử với 3.12). Kiểm tra nhanh bằng lệnh \texttt{python --version}.
+  \item \textbf{Thư viện}: Toàn bộ phần mô phỏng, tính giải tích và kiểm thử chỉ sử dụng thư viện chuẩn của Python, không cần cài đặt thêm. Riêng lệnh vẽ biểu đồ (\texttt{plots}) cần \texttt{matplotlib}: \texttt{python -m pip install matplotlib}.
+  \item \textbf{Thư mục chạy}: Mọi lệnh đều thực thi tại thư mục gốc của dự án (nơi chứa \texttt{bkitevsim\textbackslash} và \texttt{shopbot\_sim\textbackslash}) theo cú pháp \texttt{python -m ...} (không dùng \texttt{Makefile}).
 \end{itemize}
 
-\subsection*{Tham khảo}
+\subsection{Kiểm thử 6 mô hình hàng đợi đơn (\texttt{bkitevsim\textbackslash models})}
+Bảng~\ref{tab:unit-queue-cmds} liệt kê lệnh kiểm thử cho từng mô hình hàng đợi đơn trong framework.
+
+\begin{table}[h]
+  \centering
+  \caption{Lệnh kiểm thử đơn vị cho 6 mô hình hàng đợi đơn.}
+  \label{tab:unit-queue-cmds}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Lớp} & \textbf{Lệnh kiểm thử (PowerShell)} \\
+    \midrule
+    M/M/1        & \texttt{MM1Station}   & \texttt{python -m unittest tests.queue\_models.test\_mm1 -v} \\
+    M/M/1/K      & \texttt{MM1KStation}  & \texttt{python -m unittest tests.queue\_models.test\_mm1k -v} \\
+    M/M/$c$      & \texttt{MMcStation}   & \texttt{python -m unittest tests.queue\_models.test\_mmc -v} \\
+    M/M/$c$/K    & \texttt{MMcKStation}  & \texttt{python -m unittest tests.queue\_models.test\_mmck -v} \\
+    M/M/$\infty$ & \texttt{MMInfStation} & \texttt{python -m unittest tests.queue\_models.test\_mminf -v} \\
+    M/M/$n$/$n$  & \texttt{MMnnStation}  & \texttt{python -m unittest tests.queue\_models.test\_mmnn -v} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Để chạy đồng thời cả 6 mô hình (8 test, khoảng 10 s) hoặc chạy bộ kiểm chứng 5 tầng với 10 seed (khoảng 15 phút, xuất báo cáo vào \texttt{tests\textbackslash results\textbackslash verification\_results.md} và \texttt{.csv}):
+\begin{verbatim}
+python -m unittest discover -s tests\queue_models -t . -v
+python -m tests.queue_models.verify_all_queues
+\end{verbatim}
+
+\subsection{Chạy bộ mô phỏng chatbot (\texttt{shopbot\_sim})}
+Bảng~\ref{tab:shopbot-cmds} tổng hợp các lệnh chính kèm thời gian chạy đo tham khảo trên laptop 8 nhân (Ryzen 7 4750U). Các lệnh \texttt{run}, \texttt{validate} và \texttt{experiments} tự động chạy song song trên $(\text{số CPU} - 1)$ tiến trình (có thể điều chỉnh qua \texttt{--workers N}).
+
+\begin{table}[h]
+  \centering
+  \caption{Các lệnh chạy bộ mô phỏng và kiểm thử toàn dự án.}
+  \label{tab:shopbot-cmds}
+  \small
+  \begin{tabular}{@{}p{4.8cm}p{6.8cm}l@{}}
+    \toprule
+    \textbf{Mục đích} & \textbf{Lệnh (PowerShell)} & \textbf{Thời gian} \\
+    \midrule
+    Xem luồng bất đồng bộ (10 chat, 20 s ảo) & \texttt{python -m shopbot\_sim demo} & $< 1$ s \\
+    Mô phỏng cấu hình mặc định (10 lần lặp) & \texttt{python -m shopbot\_sim run} & $\approx 2$ phút \\
+    Tính nhanh nghiệm giải tích Jackson & \texttt{python -m shopbot\_sim analytic} & $< 1$ s \\
+    Kiểm thử mạng chatbot (16 test) & \texttt{python -m unittest tests.test\_shopbot\_sim -v} & $\approx 40$ s \\
+    Kiểm thử các lỗi \texttt{bkitevsim} (13 test) & \texttt{python -m unittest tests.test\_bkitevsim\_fixes -v} & $< 1$ s \\
+    Chạy mọi unit test của dự án (37 test) & \texttt{python -m unittest discover -s tests -t . -v} & $\approx 1$ phút \\
+    Validation V1--V5 (in \texttt{PASSED}) & \texttt{python -m shopbot\_sim validate} & $\approx 8$ phút \\
+    Kiểm tra độc lập seed (bộ seed khác) & \texttt{python -m shopbot\_sim validate --seed 7000} & $\approx 8$ phút \\
+    Toàn bộ thí nghiệm E1--E6 $\to$ \texttt{results\textbackslash *.csv} & \texttt{python -m shopbot\_sim experiments} & $\approx 36$ phút \\
+    Chạy thử nhanh $\to$ \texttt{results\textbackslash quick\textbackslash} & \texttt{python -m shopbot\_sim experiments --quick} & $\approx 4$ phút \\
+    Vẽ biểu đồ $\to$ \texttt{doc\textbackslash figures\textbackslash *.png} & \texttt{python -m shopbot\_sim plots} & Vài giây \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Lưu ý: lệnh \texttt{experiments --quick} ghi kết quả vào \texttt{results\textbackslash quick\textbackslash}, không ghi đè dữ liệu thí nghiệm thật trong \texttt{results\textbackslash}.
+
+\subsection{Tùy chọn dòng lệnh và cách đọc kết quả}
+Các tham số mô hình và điều khiển chạy có giá trị mặc định lấy theo Bảng 2.2--2.3 của thiết kế (khai báo tại \texttt{build\_parser()} trong \texttt{shopbot\_sim/\_\_main\_\_.py}):
 \begin{itemize}
-  \item \texttt{MANUAL.md} (mục 1 -- 4) -- nguồn chính, gần như chuyển thẳng sang LaTeX.
-  \item \texttt{shopbot\_sim/\_\_main\_\_.py}, hàm \texttt{build\_parser}: danh sách
-        tùy chọn chính xác.
-  \item \texttt{tests/README.md}.
-  \item Dùng môi trường \texttt{verbatim} hoặc gói \texttt{listings} cho các lệnh PowerShell.
+  \item Tham số tải và hệ thống: \texttt{--lam} / \texttt{--n-chat} (mặc định $5$ / $50$), \texttt{--c-llm} ($8$), \texttt{--c-read} ($2$), \texttt{--q} ($0{,}3$), \texttt{--p} ($0{,}5$), \texttt{--f} ($0{,}01$), \texttt{--llm-timeout} (tắt).
+  \item Điều khiển chạy: \texttt{--warmup} ($1000$ s), \texttt{--window} ($10000$ s), \texttt{--drain} ($500$ s), \texttt{--reps} ($10$), \texttt{--factorial-reps} ($5$), \texttt{--seed} ($2026$), \texttt{--workers} ($\text{CPU}-1$), \texttt{--all} (in toàn bộ metric ở lệnh \texttt{run}).
 \end{itemize}
 
-\subsection*{Kết quả ngắn gọn cần nêu}
-\begin{itemize}
-  \item \texttt{python -m unittest discover -s tests -t . -v}: 37 test, khoảng 1 phút.
-  \item \texttt{validate}: khoảng 8 phút, in PASSED; \texttt{experiments}: khoảng
-        36 phút trên laptop 8 nhân; \texttt{--quick}: khoảng 4 phút, ghi vào
-        \texttt{results/quick} (không ghi đè kết quả thật).
-\end{itemize}
+Ví dụ thay đổi tham số trực tiếp trên PowerShell:
+\begin{verbatim}
+python -m shopbot_sim run --lam 5.4 --c-llm 10 --reps 5
+python -m shopbot_sim run --q 0.2 --p 0.6 --c-read 1 --window 20000 --all
+python -m shopbot_sim analytic --c-llm 9
+\end{verbatim}
+
+\textbf{Cách đọc kết quả của lệnh \texttt{run}}: chương trình in bảng gồm 6 cột cho mỗi metric: \texttt{metric} (tên chỉ số), \texttt{sim mean} (trung bình qua các lần lặp), \texttt{95\% CI +/-} (nửa độ rộng khoảng tin cậy 95\% theo Student-$t$), \texttt{analytic} (giá trị giải tích mạng Jackson), \texttt{error} (sai số tương đối) và \texttt{in CI} (\texttt{yes}/\texttt{no}, cho biết giá trị giải tích có nằm trong CI hay không). Dòng cuối kết luận cấu hình có đạt ngưỡng $E[R_{S2}] \le 3$ s, $E[R_{S3}] \le 9$ s với mọi $U_i < 1$ hay không (\texttt{meets deadlines}), tên nút thắt cổ chai (\texttt{bottleneck}) và kết quả kiểm tra bảo toàn/nhân quả (\texttt{anti-bugging checks: PASS}).
+
+% Chèn ảnh màn hình output lệnh `python -m shopbot_sim run` nếu cần:
+% \begin{figure}[h]
+%   \centering
+%   \includegraphics[width=0.95\linewidth]{figures/run_output.png}
+%   \caption{Kết quả chạy mẫu của lệnh \texttt{python -m shopbot\_sim run} ở cấu hình mặc định.}
+%   \label{fig:run-output}
+% \end{figure}
+
+\subsection{Cấu trúc tệp nộp bài \texttt{Spe-Ass-final-SPE-TN-001.zip}}
+\begin{table}[h]
+  \centering
+  \caption{Cấu trúc thư mục và tệp trong gói nộp bài \texttt{Spe-Ass-final-SPE-TN-001.zip}.}
+  \label{tab:zip-structure}
+  \small
+  \begin{tabular}{@{}lp{10.5cm}@{}}
+    \toprule
+    \textbf{Thư mục / Tệp} & \textbf{Nội dung} \\
+    \midrule
+    \texttt{design.pdf}     & Báo cáo thiết kế hoàn chỉnh (Phase 1). \\
+    \texttt{MANUAL.md}      & Hướng dẫn sử dụng nhanh toàn bộ các lệnh chạy và kiểm thử. \\
+    \texttt{bkitevsim\textbackslash} & Framework mô phỏng môn học (6 mô hình hàng đợi đơn và các bản sửa lỗi). \\
+    \texttt{shopbot\_sim\textbackslash} & Mã nguồn bộ mô phỏng mạng hàng đợi chatbot (\texttt{config}, \texttt{engine}, \texttt{model}, \texttt{network}, \texttt{metrics}, \texttt{analytic}, \texttt{validation}, \texttt{experiments}, \texttt{plots}). \\
+    \texttt{tests\textbackslash} & 37 unit test, bộ kiểm chứng 5 tầng \texttt{verify\_all\_queues.py} và kết quả tại \texttt{tests\textbackslash results\textbackslash}. \\
+    \texttt{diagrams\textbackslash} & Sơ đồ kiến trúc, luồng \texttt{/ask} (\texttt{architecture.drawio}) và sơ đồ lớp (\texttt{class\_diagram.drawio}). \\
+    \texttt{doc\textbackslash} & Tài liệu \texttt{workload.md}, \texttt{experiments.md}, \texttt{validation\_evaluation.md} và thư mục hình \texttt{doc\textbackslash figures\textbackslash}. \\
+    \texttt{results\textbackslash} & Dữ liệu CSV của validation, warm-up và các thí nghiệm E1--E6. \\
+    \texttt{refs\textbackslash} & Tài liệu phương pháp luận kiểm chứng. \\
+    \bottomrule
+  \end{tabular}
+\end{table}

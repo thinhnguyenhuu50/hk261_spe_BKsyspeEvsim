@@ -1,69 +1,115 @@
-% =====================================================================
-% File 02 - Sơ đồ kiến trúc, sơ đồ lớp và cơ chế bất đồng bộ
-% Người phụ trách: Người A
-% Đáp ứng đề (mục 6.2): "Architecture and class diagrams"
-%                (mục 5.1): event queue, async scheduler, completion
-%                notification, causality, task lifecycle
-% Độ dài gợi ý: 2,5 - 3 trang
-% =====================================================================
 \section{Kiến trúc và hiện thực bộ mô phỏng}
+\label{sec:kien-truc}
 
-\subsection*{Nên viết gì}
+\subsection{Kiến trúc tổng thể bộ mô phỏng}
+Bộ mô phỏng \texttt{shopbot\_sim} được xây dựng trực tiếp trên nền tảng \texttt{bkitevsim} theo mô hình Logical Process (LP) bất đồng bộ (tuân theo mẫu \texttt{handle\_event}/\texttt{send\_event} trong \texttt{scenarios/coroutine\_network\_sim.py}). Mạng gồm \textbf{7 LP} cùng đăng ký vào vòng lặp sự kiện \texttt{ShopEventLoop}:
 \begin{itemize}
-  \item \textbf{Sơ đồ kiến trúc}: các LP (\texttt{ChatSessionsLP},
-        \texttt{ShopBotLP}) và 5 trạm hàng đợi của bkitevsim, cách chúng trao
-        đổi Event qua dispatcher/event loop.
-  \item \textbf{Luồng bất đồng bộ của một câu hỏi \texttt{/ask}} (trang 2 của
-        sơ đồ kiến trúc): bot gửi job cho trạm, \texttt{await} một future,
-        trạm trả \texttt{JOB\_DONE}, future được resolve và coroutine chạy tiếp.
-        Nhấn mạnh: bot không chặn, tin thường vẫn được xử lý trong lúc câu hỏi
-        đang ở LLM.
-  \item \textbf{Sơ đồ lớp}: \texttt{ShopLP} kế thừa \texttt{BkSysCoLogicalProcess};
-        \texttt{ShopEventLoop} kế thừa \texttt{BkSysCoEventLoop}; trạm dùng thẳng
-        \texttt{MM1Station}, \texttt{MMcStation}, \texttt{MMInfStation}
-        (không sao chép, không sửa).
-  \item Bảng ánh xạ 5 yêu cầu của đề (mục 5.1) sang hiện thực:
-        \begin{itemize}
-          \item Event queue $\to$ \texttt{LadderQueue} của bkitevsim (đã sửa lỗi bucket);
-          \item Async scheduler $\to$ \texttt{asyncio.gather} cho N\_chat coroutine,
-                \texttt{asyncio.Runner};
-          \item Completion notification $\to$ future gắn với mã job;
-          \item Causality $\to$ \texttt{TraceChecker}, đồng hồ ảo chỉ tăng khi
-                không còn coroutine chạy được;
-          \item Task lifecycle $\to$ timeout ảo (\texttt{CALL\_TIMEOUT},
-                \texttt{JOB\_CANCEL}), \texttt{task.cancel()} ở cuối lần chạy.
-        \end{itemize}
-  \item Vai trò từng module của \texttt{shopbot\_sim} (1 dòng mỗi module).
-  \item Một đoạn ngắn về các lỗi của bkitevsim đã sửa (chỉ liệt kê tên lỗi,
-        chi tiết để ở phần Verification).
+  \item \textbf{2 LP ứng dụng} (\texttt{shopbot\_sim/model.py}): \texttt{ChatSessionsLP} (LP 1) mô phỏng $N_{\mathrm{chat}}$ đoạn chat song song sinh tin nhắn và nhận kết quả hiển thị; \texttt{ShopBotLP} (LP 2) mô phỏng nền tảng chatbot bất đồng bộ điều phối toàn bộ luồng tin nhắn qua 5 trạm.
+  \item \textbf{5 LP trạm hàng đợi} (\texttt{shopbot\_sim/network.py}): sử dụng trực tiếp đúng 3 mô hình hàng đợi mà thiết kế yêu cầu từ \texttt{bkitevsim.models} gồm \texttt{Classifier} (\texttt{MM1Station}, LP 11), \texttt{LLM} (\texttt{MMcStation}, LP 12, \texttt{error\_prob = f}), \texttt{Read Database} (\texttt{MMcStation}, LP 13), \texttt{Reply} (\texttt{MMInfStation}, LP 14) và \texttt{Write Database} (\texttt{MM1Station}, LP 15).
 \end{itemize}
 
-\subsection*{Tham khảo}
-\begin{itemize}
-  \item \texttt{diagrams/architecture.drawio} (trang 1: kiến trúc, trang 2: luồng
-        \texttt{/ask}) và \texttt{diagrams/class\_diagram.drawio}.
-        Mở bằng draw.io $\to$ \emph{File / Export as / PDF} (chọn ``Crop''), rồi
-        \verb|\includegraphics| file PDF đó.
-  \item \texttt{shopbot\_sim/model.py} (\texttt{ChatSessionsLP}, \texttt{ShopBotLP}),
-        \texttt{shopbot\_sim/engine.py} (\texttt{ShopEventLoop}, \texttt{TraceChecker},
-        \texttt{ShopLP}), \texttt{shopbot\_sim/network.py} (\texttt{create\_shopbot\_sim}).
-  \item \texttt{scenarios/coroutine\_network\_sim.py}: mẫu handle\_event/send\_event
-        mà nhóm làm theo.
-  \item \texttt{hk261\_BKsyspeEvsim.pdf}, mục 4 -- 5.1 (Hình 5 event loop, yêu cầu async).
-  \item Lệnh \texttt{python -m shopbot\_sim demo}: chụp một đoạn log ngắn làm
-        minh chứng luồng non-blocking.
-\end{itemize}
+Các LP chỉ giao tiếp qua các sự kiện rời rạc (\texttt{Event}) được định tuyến bởi dispatcher/event loop theo thứ tự dấu thời gian ảo: \texttt{CHAT\_MESSAGE} và \texttt{ANSWER\_SHOWN} giữa \texttt{ChatSessionsLP} và \texttt{ShopBotLP}; \texttt{JOB\_ARRIVAL}, \texttt{JOB\_DONE}, \texttt{JOB\_CANCEL} giữa \texttt{ShopBotLP} và 5 trạm; cùng các sự kiện tự hẹn giờ \texttt{SERVICE\_DONE} (của trạm) và \texttt{CALL\_TIMEOUT} (của bot).
 
-\subsection*{Kết quả ngắn gọn cần nêu}
-\begin{itemize}
-  \item Bộ mô phỏng chỉ dùng 3 mô hình hàng đợi mà thiết kế yêu cầu.
-  \item Mọi thời gian chờ là thời gian ảo của bộ lập lịch, không dùng đồng hồ thực
-        (đáp ứng mục 5.1 của đề).
-\end{itemize}
+Mẫu chèn hình (bỏ comment khi đã export từ diagrams/architecture.drawio):
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/architecture.pdf}
+  \caption{Kiến trúc tổng thể bộ mô phỏng \texttt{shopbot\_sim}}
+  \label{fig:architecture}
+\end{figure}
 
-% Mẫu chèn hình (bỏ comment khi đã export):
-% \begin{figure}[h]
-%   \centering
-%   \includegraphics[width=\linewidth]{figures/architecture.pdf}
-%   \caption{Kiến trúc bộ mô phỏng}
-% \end{figure}
+\subsection{Luồng xử lý bất đồng bộ của câu hỏi \texttt{/ask}}
+Trang 2 của \texttt{diagrams/architecture.drawio} mô tả chi tiết luồng bất đồng bộ cho một câu hỏi \texttt{/ask}:
+\begin{enumerate}
+  \item Khi nhận \texttt{CHAT\_MESSAGE}, \texttt{ShopBotLP.handle\_event} gửi ngay \texttt{JOB\_ARRIVAL} sang \texttt{Classifier} và trả về ngay lập tức mà không chờ.
+  \item Khi \texttt{Classifier} trả \texttt{JOB\_DONE}: nếu là tin nhắn thường (S1), bot gửi thẳng sang \texttt{Write Database} theo kiểu \emph{fire-and-forget}; nếu là câu hỏi \texttt{/ask}, bot gọi \texttt{\_spawn(msg)} để tạo một \texttt{asyncio.Task} chạy hàm \texttt{\_answer(msg)} trong \texttt{asyncio.TaskGroup}.
+  \item Ở mỗi bước gọi trạm (\texttt{\_call}), task gửi \texttt{JOB\_ARRIVAL} tới trạm, tạo một \texttt{BkSysFuture} gắn với \texttt{job.job\_id} trong từ điển \texttt{\_calls}, rồi thực hiện \texttt{await future}. Trong lúc coroutine tạm dừng, bot \textbf{không bị chặn}: tin nhắn thường vẫn được phân loại và ghi bình thường, các câu hỏi \texttt{/ask} khác vẫn chạy đồng thời.
+  \item Khi trạm trả \texttt{JOB\_DONE}, hàm \texttt{\_on\_job\_done} tra \texttt{job\_id} và giải quyết future (\texttt{set\_result} nếu thành công, hoặc \texttt{set\_exception(LlmCallError)} nếu lỗi), đánh thức coroutine chạy tiếp. Nếu LLM yêu cầu đọc dữ liệu (xác suất $p$), server LLM lúc này đã được giải phóng hoàn toàn; task chuyển sang \texttt{await \_call("read", msg)} rồi quay lại hàng đợi của LLM. Cuối cùng, task gọi \texttt{Reply}, phát \texttt{ANSWER\_SHOWN} về \texttt{ChatSessionsLP} và gửi \texttt{Write Database} không chờ.
+\end{enumerate}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ask_flow.pdf}
+  \caption{Luồng xử lý bất đồng bộ của một câu hỏi \texttt{/ask}}
+  \label{fig:ask-flow}
+\end{figure}
+
+Đoạn log rút gọn từ lệnh \texttt{python -m shopbot\_sim demo} (10 đoạn chat, $\lambda = 1$ tin/s, thời gian ảo 20 s) minh chứng rõ cơ chế non-blocking: trong khi câu hỏi \texttt{\#3} đang chờ LLM và đọc database từ $t = 1{,}262$ s đến $t = 5{,}675$ s, các tin nhắn thường \texttt{\#4}--\texttt{\#7} vẫn được lưu ngay và câu hỏi \texttt{\#8} vẫn được khởi tạo song song, với 0 vi phạm nhân quả:
+\begin{verbatim}
+t=1.262 chat 1: sends #3 /ask question
+t=1.289 bot: #3 is a /ask question -> task created
+t=1.638 chat 6: sends #4 message
+t=1.673 bot: #4 stored
+t=2.911 bot: #3 LLM needs data -> Read Database
+t=3.653 chat 7: sends #5 message
+t=3.737 bot: #5 stored
+t=5.193 chat 0: sends #8 /ask question
+t=5.195 bot: #8 is a /ask question -> task created
+t=5.675 chat 1: sees the answer for #3 after 4.413s (2 LLM calls, 1 reads)
+t=5.745 bot: #3 stored
+...
+events=165, causality violations=0, checks PASS, wall time 0.01 s
+\end{verbatim}
+
+\subsection{Sơ đồ lớp và ánh xạ các yêu cầu bất đồng bộ (mục 5.1)}
+Sơ đồ lớp (\texttt{diagrams/class\_diagram.drawio}) thể hiện rõ kiến trúc kế thừa và tái sử dụng:
+\begin{itemize}
+  \item \texttt{ShopLP} kế thừa \texttt{BkSysCoLogicalProcess} (bổ sung \texttt{now}, \texttt{emit} tự lọc sự kiện sau \texttt{end\_time}, và decorator \texttt{@guarded} bắt lỗi trong \texttt{handle\_event}); cả \texttt{ChatSessionsLP} và \texttt{ShopBotLP} đều kế thừa \texttt{ShopLP}.
+  \item \texttt{ShopEventLoop} kế thừa \texttt{BkSysCoEventLoop}, tích hợp \texttt{TraceChecker} và chạy trong \texttt{asyncio.Runner}.
+  \item Năm trạm hàng đợi khởi tạo thẳng từ \texttt{MM1Station}, \texttt{MMcStation}, \texttt{MMInfStation} (kế thừa \texttt{QueueStationLP}) của \texttt{bkitevsim.models}, \textbf{không sao chép và không sửa đổi} mã lớp trạm.
+\end{itemize}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth, height=0.82\textheight, keepaspectratio]{figures/class_diagram.png}
+  \caption{Sơ đồ lớp của \texttt{shopbot\_sim} và quan hệ với \texttt{bkitevsim}.}
+  \label{fig:class-diagram}
+\end{figure}
+Mọi thời gian chờ trong bộ mô phỏng đều là \textbf{thời gian ảo} do bộ lập lịch quản lý, hoàn toàn không dùng đồng hồ thực. Bảng~\ref{tab:req51-mapping} ánh xạ 5 yêu cầu ở mục 5.1 của đề bài sang hiện thực cụ thể.
+
+
+\begin{table}[h]
+  \centering
+  \caption{Ánh xạ 5 yêu cầu mô phỏng bất đồng bộ (mục 5.1) sang hiện thực \texttt{shopbot\_sim}.}
+  \label{tab:req51-mapping}
+  \small
+  \begin{tabular}{@{}p{3.2cm}p{4.3cm}p{6.8cm}@{}}
+    \toprule
+    \textbf{Yêu cầu (mục 5.1)} & \textbf{Thành phần hiện thực} & \textbf{Cơ chế hoạt động} \\
+    \midrule
+    Event queue & \texttt{LadderQueue} của \texttt{bkitevsim} & Hàng đợi ưu tiên theo timestamp (đã sửa lỗi modulo bucket), đảm bảo lấy sự kiện nhỏ nhất trên mọi độ dài mô phỏng. \\
+    Async scheduler & \texttt{asyncio.gather}, \texttt{TaskGroup}, \texttt{asyncio.Runner} & Chạy đồng thời $N_{\mathrm{chat}}$ coroutine phiên chat và các task \texttt{/ask}; điều phối trong \texttt{ShopEventLoop.run()}. \\
+    Completion notification & \texttt{BkSysFuture} gắn mã \texttt{job\_id} (\texttt{ShopBotLP.\_calls}) & Mỗi lời gọi trạm lưu một future theo \texttt{job\_id}; khi \texttt{JOB\_DONE} về tới, future được resolve để đánh thức đúng coroutine. \\
+    Causality & \texttt{TraceChecker} và đồng hồ ảo \texttt{BkSysCoEventLoop} & Đồng hồ ảo chỉ tăng khi không còn coroutine chạy được; \texttt{TraceChecker} xác nhận mọi Event có timestamp không giảm. \\
+    Task lifecycle & \texttt{CALL\_TIMEOUT}, \texttt{JOB\_CANCEL}, \texttt{task.cancel()} & Hỗ trợ timeout ảo, rút job khỏi trạm khi timeout hoặc hủy các task còn dở tại \texttt{end\_time}, bỏ qua kết quả đến muộn. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Tổ chức module và các lỗi của \texttt{bkitevsim} đã sửa}
+Gói \texttt{shopbot\_sim} được tổ chức gọn theo trách nhiệm trong Bảng~\ref{tab:modules}.
+
+\begin{table}[h]
+  \centering
+  \caption{Vai trò từng module trong gói \texttt{shopbot\_sim}.}
+  \label{tab:modules}
+  \small
+  \begin{tabular}{@{}lp{10.5cm}@{}}
+    \toprule
+    \textbf{Module} & \textbf{Vai trò chính} \\
+    \midrule
+    \texttt{\_\_init\_\_.py}   & Xuất khẩu giao diện công khai (\texttt{ShopBotConfig}, \texttt{ShopBotNetwork}, \texttt{create\_shopbot\_sim}, \texttt{run\_once}). \\
+    \texttt{config.py}         & Định nghĩa \texttt{ShopBotConfig} (Bảng 2.2--2.3), ngưỡng \texttt{DEADLINE\_S2}/\texttt{S3} và kiểm tra miền giá trị. \\
+    \texttt{engine.py}         & Hiện thực \texttt{ShopEventLoop}, \texttt{TraceChecker}, lớp nền \texttt{ShopLP} và decorator \texttt{@guarded}. \\
+    \texttt{model.py}          & Hiện thực \texttt{ChatSessionsLP}, \texttt{ShopBotLP}, \texttt{ChatMessage}, vòng đời task và xử lý lỗi/timeout. \\
+    \texttt{network.py}        & Lắp ráp mạng 7 LP (\texttt{create\_shopbot\_sim}), sinh seed độc lập theo SHA-256 (\texttt{stream\_seed}). \\
+    \texttt{metrics.py}        & Tính các chỉ số Bảng 2.1, khoảng tin cậy 95\% (\texttt{mean\_ci}) và kiểm tra bảo toàn (\texttt{verification\_checks}). \\
+    \texttt{analytic.py}       & Nghiệm giải tích mạng Jackson mở (Erlang C, M/M/1, M/M/$c$, M/M/$\infty$, \texttt{lambda\_max}). \\
+    \texttt{validation.py}     & Chạy 5 kịch bản V1--V5 đối chiếu mô phỏng với giải tích và kiểm tra Định luật Little. \\
+    \texttt{experiments.py}    & Chạy song song thí nghiệm E1--E5 (OFAT), E6 ($2^{5-1}$), warm-up và xuất \texttt{results/*.csv}. \\
+    \texttt{plots.py}          & Vẽ biểu đồ tiếng Việt từ \texttt{results/*.csv} sang \texttt{doc/figures/*.png} bằng \texttt{matplotlib}. \\
+    \texttt{\_\_main\_\_.py}   & Giao diện dòng lệnh \texttt{python -m shopbot\_sim <command>} cho 6 lệnh chính. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trong quá trình hiện thực, nhóm đã phát hiện và sửa trực tiếp 6 lỗi trong framework \texttt{bkitevsim} (\texttt{ladder\_queue.py} và \texttt{logical\_coProcess.py}; chi tiết nguyên nhân và bộ 13 test hồi quy được trình bày ở phần Verification): (1) lỗi vòng chỉ số bucket \texttt{\% 1024} trong \texttt{LadderQueue} gây đảo thứ tự Event; (2) lỗi \texttt{BkSysCoEventLoop} chỉ nhường \texttt{asyncio} cố định 3 vòng trước khi tăng đồng hồ; (3) lỗi dùng một cờ trạng thái chờ duy nhất cho mỗi LP gây treo khi có nhiều coroutine; (4) lỗi \texttt{wait\_for(timeout)} và \texttt{wait\_for\_multiple(timeout)} dùng thời gian thực kèm lỗi \texttt{NameError}; (5) lỗi giao trùng Event trong \texttt{wait\_for\_multiple} và bỏ sót Event đã đệm trong \texttt{wait\_for}; và (6) lỗi đảo ngược thông báo kết thúc vòng lặp.

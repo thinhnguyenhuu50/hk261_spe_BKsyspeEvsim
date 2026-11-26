@@ -1,52 +1,95 @@
-% =====================================================================
-% File 01 - Tổng quan và tóm tắt Phase 1
-% Người phụ trách: Người A
-% Đáp ứng đề (mục 6.2): "The Phase 1 submission" + bối cảnh cho cả báo cáo
-% Độ dài gợi ý: 1,5 - 2 trang
-% =====================================================================
 \section{Tổng quan hệ thống và tóm tắt thiết kế (Phase 1)}
+\label{sec:tong-quan}
 
-\subsection*{Nên viết gì}
+\subsection{Giới thiệu hệ thống}
+Hệ thống được đánh giá là nền tảng hỗ trợ trực tuyến cho phép khách hàng trò chuyện trực tiếp với nhân viên cửa hàng hoặc hỏi một trợ lý ảo dùng chung cho mọi phiên chat (mỗi tin mang mã đoạn chat để phân biệt phiên). Mọi tin nhắn từ khách hàng, nhân viên và câu trả lời của trợ lý ảo đều được lưu vào cơ sở dữ liệu (database). Khi muốn hỏi trợ lý ảo, người dùng gửi tin có tiền tố \texttt{/ask [nội dung câu hỏi]}; hệ thống gọi mô hình ngôn ngữ lớn (LLM) để soạn câu trả lời rồi hiển thị ngay trong đoạn chat. Trước khi trả lời, LLM có thể yêu cầu đọc lịch sử trò chuyện và thông tin cửa hàng trong database một hoặc nhiều lần.
+
+Hệ thống xử lý tin theo cơ chế \emph{non-blocking}: mỗi thành phần sau khi xử lý xong sẽ chuyển tin sang thành phần kế tiếp và nhận ngay tin khác mà không chờ bước sau hoàn tất; các tin chưa được phục vụ ngay sẽ chờ trong hàng đợi của thành phần nhận. Đặc biệt, khi câu hỏi cần đọc dữ liệu, lời gọi LLM kết thúc và \textbf{nhả lại server LLM} rồi mới chuyển sang bước đọc; sau khi có dữ liệu, câu hỏi mang theo ngữ cảnh quay lại hàng đợi của LLM để bất kỳ server rảnh nào tiếp tục phục vụ.
+
+Báo cáo thiết kế Phase 1 đầy đủ (\texttt{design.pdf}) được nộp kèm trong tệp \texttt{Spe-Ass-final-SPE-TN-001.zip}. Phần này tóm tắt lại mô hình, mục tiêu, chỉ số đánh giá và các nhân tố khảo sát để làm bối cảnh cho các phần sau.
+
+\subsection{Mô hình mạng hàng đợi và các giả định}
+Hệ thống được mô hình hóa thành một \textbf{mạng hàng đợi Jackson mở gồm 5 node}. Tin nhắn từ tất cả các đoạn chat đi vào \texttt{Classifier} với tổng tốc độ đến $\lambda$ và rời hệ thống sau khi được ghi tại \texttt{Write Database}.
+
+% Bỏ comment khi đã xuất Hình 1.1 của design.pdf sang figures/queueing_network.pdf:
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/queueing_network.png}
+  \caption{Mô hình mạng hàng đợi 5 node của nền tảng chatbot.}
+  \label{fig:queueing-network}
+\end{figure}
+
+Bảng~\ref{tab:nodes-summary} tóm tắt mô hình hàng đợi, tham số mặc định (Bảng 2.2 của \texttt{design.pdf}) cùng nhu cầu phục vụ $D_i = V_i S_i$ ở tải mặc định ($\lambda = 5$ tin/s). Có thể thấy $D_i/c_i$ lớn nhất nằm tại \textbf{LLM} ($0{,}149$ s), cho thấy sớm rằng LLM là node chịu tải nặng nhất trong mạng.
+
+\begin{table}[h]
+  \centering
+  \caption{Mô hình hàng đợi, tham số mặc định và nhu cầu phục vụ của 5 node ($\lambda = 5$ tin/s).}
+  \label{tab:nodes-summary}
+  \small
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    \textbf{Node} & \textbf{Mô hình} & $c_i$ & $S_i$ (s) & $V_i$ & $D_i$ (s) & $D_i/c_i$ (s) & $\lambda$ bão hòa \\
+    \midrule
+    Classifier     & M/M/1        & $1$                    & $0{,}02$ & $1{,}000$ & $0{,}020$ & $0{,}020$        & $50$ tin/s \\
+    LLM            & M/M/$c$      & $c_{\mathrm{LLM}}=8$   & $2$      & $0{,}594$ & $1{,}188$ & $\mathbf{0{,}149}$ & $\mathbf{6{,}73}$ tin/s \\
+    Read Database  & M/M/$c$      & $c_{\mathrm{read}}=2$  & $0{,}2$  & $0{,}294$ & $0{,}059$ & $0{,}029$        & $34$ tin/s \\
+    Reply          & M/M/$\infty$ & $\infty$               & $0{,}3$  & $0{,}300$ & $0{,}090$ & ---              & Không bão hòa \\
+    Write Database & M/M/1        & $1$                    & $0{,}05$ & $1{,}000$ & $0{,}050$ & $0{,}050$        & $20$ tin/s \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trong đó, mỗi lời gọi LLM có xác suất lỗi $f = 0{,}01$; tỉ lệ câu hỏi \texttt{/ask} là $q = 0{,}3$; xác suất LLM cần đọc database (lặp lại sau mỗi lần đọc) là $p = 0{,}5$. Giải hệ phương trình lưu lượng (\emph{traffic equations}) cho tốc độ đến tại từng node:
+\begin{align*}
+  \lambda_{\mathrm{Classifier}} &= \lambda_{\mathrm{write}} = \lambda, &
+  \lambda_{\mathrm{LLM}} &= \frac{q\lambda}{1 - (1 - f)p}, \\
+  \lambda_{\mathrm{Reply}} &= q\lambda, &
+  \lambda_{\mathrm{read}} &= \frac{(1 - f)pq\lambda}{1 - (1 - f)p}.
+\end{align*}
+
+Mô hình dựa trên 6 giả định chính: (1) $N_{\mathrm{chat}}$ đoạn chat độc lập (mỗi đoạn là dòng Poisson $\lambda_{\mathrm{chat}} = 0{,}1$ tin/s) gộp thành dòng Poisson tổng $\lambda = N_{\mathrm{chat}}\lambda_{\mathrm{chat}}$; (2) service time tại mọi node phân phối exponential; (3) quy tắc phục vụ FCFS, câu hỏi quay lại từ \texttt{Read Database} xếp cuối hàng đợi của \texttt{LLM}; (4) sức chứa hàng đợi không giới hạn ($K_i = \infty$), không bỏ tin; (5) $q$, $p$, $f$ không đổi theo tải; và (6) chi phí nhất quán đọc--ghi database nằm trong service time của \texttt{Read} và \texttt{Write Database}.
+
+\subsection{Các loại dịch vụ (Services) và kết quả (Outcomes)}
+Mỗi tin nhắn đi qua hệ thống nhận đúng một trong ba dịch vụ sau (kèm trường hợp lỗi ở LLM):
 \begin{itemize}
-  \item Một đoạn giới thiệu hệ thống: nền tảng chat của cửa hàng, trợ lý ảo dùng
-        LLM trả lời các tin \texttt{/ask}, mọi tin được lưu vào database, xử lý
-        kiểu non-blocking.
-  \item Tóm tắt queueing network 5 node (mạng Jackson mở) và mô hình dùng cho
-        từng node:
-        Classifier (M/M/1, 0,02 s), LLM (M/M/c, $c_{\mathrm{LLM}}=8$, 2 s, lỗi $f=0{,}01$),
-        Read Database (M/M/c, $c_{\mathrm{read}}=2$, 0,2 s), Reply (M/M/$\infty$, 0,3 s),
-        Write Database (M/M/1, 0,05 s).
-  \item Ba loại service: S1 (tin thường), S2 (câu hỏi không đọc dữ liệu),
-        S3 (câu hỏi có đọc dữ liệu, có thể lặp LLM $\leftrightarrow$ Read), và
-        trường hợp lỗi LLM.
-  \item Hai goal: \textbf{G1} -- cần bao nhiêu server LLM; \textbf{G2} -- node nào
-        quá tải trước và phục vụ tối đa bao nhiêu đoạn chat.
-  \item Metric và ngưỡng: $E[R_{S2}] \le 3$ s, $E[R_{S3}] \le 9$ s, $U_i$,
-        $\lambda_{\max}$, $E[T_{err}]$.
-  \item Bảng factor và các mức khảo sát (chép gọn từ Bảng 2.4 của thiết kế).
-  \item Một câu nói rõ: báo cáo Phase 1 đầy đủ được nộp kèm trong file
-        \texttt{Spe-Ass-final-SPE-TN-001.zip}.
+  \item \textbf{S1 -- Lưu tin nhắn} (tin thường gửi nhân viên, tỉ lệ $1 - q = 0{,}700$): đi qua $\text{Classifier} \to \text{Write Database}$; \emph{done correctly} khi ghi thành công vào database.
+  \item \textbf{S2 -- Trả lời không cần dữ liệu} (tỉ lệ chính xác $q(1 - f)(1 - p) = 0{,}1485$): đi qua $\text{Classifier} \to \text{LLM} \to \text{Reply} \to \text{Write Database}$; \emph{done correctly} khi câu trả lời hiển thị trong đoạn chat và được ghi lại.
+  \item \textbf{S3 -- Trả lời có tra dữ liệu} (tỉ lệ chính xác $0{,}1456$): đi qua $\text{Classifier} \to (\text{LLM} \to \text{Read Database})^n \to \text{LLM} \to \text{Reply} \to \text{Write Database}$, với số lần đọc trung bình $E[n] = 1/(1 - (1 - f)p) \approx 1{,}98$.
+  \item \textbf{Trường hợp lỗi LLM} (\emph{cannot do} của S2 và S3, tỉ lệ chính xác $qf/(1 - (1 - f)p) = 0{,}0059$, tức $1{,}98\%$ số câu hỏi): khi một lời gọi LLM bất kỳ thất bại, câu hỏi chuyển ngay sang \texttt{Reply} để xuất thông báo không trả lời được rồi ghi tại \texttt{Write Database}.
 \end{itemize}
 
-\subsection*{Tham khảo}
+\subsection{Mục tiêu, chỉ số đánh giá và các nhân tố khảo sát}
+Dự án hướng tới hai mục tiêu đánh giá:
 \begin{itemize}
-  \item \texttt{design.pdf}: mục 1.1 -- 1.4 (hệ thống, Hình 1.1, giả định),
-        mục 2.1 -- 2.3 (metric, Bảng 2.2 -- 2.4).
-  \item \texttt{doc/workload.md}, mục 2: bảng service demand $D_i$ (dùng lại
-        nếu muốn nêu sớm rằng LLM là node nặng nhất).
-  \item \texttt{hk261\_BKsyspeEvsim.pdf}, mục 6.1 -- 6.2: danh sách nội dung phải nộp.
+  \item \textbf{G1}: Xác định số lượng server LLM ($c_{\mathrm{LLM}}$) tối thiểu để trả lời câu hỏi đủ nhanh ở workload mặc định ($\lambda = 5$ tin/s, $N_{\mathrm{chat}} = 50$). Ranh giới hệ thống gồm \texttt{Classifier}, \texttt{LLM}, \texttt{Read Database} và \texttt{Reply} (\texttt{Write Database} nằm ngoài vì ghi sau khi câu trả lời đã hiện).
+  \item \textbf{G2}: Khi số tin nhắn tăng, xác định node quá tải đầu tiên (nút thắt cổ chai) và số đoạn chat tối đa hệ thống còn phục vụ kịp. Ranh giới hệ thống bao gồm cả 5 node.
 \end{itemize}
 
-\subsection*{Kết quả ngắn gọn cần nêu}
+Các chỉ số đánh giá (metrics) và ngưỡng chấp nhận gồm:
 \begin{itemize}
-  \item Chỉ là phần tóm tắt, \textbf{không} đưa số liệu mô phỏng vào đây. Có thể
-        thêm một câu ``Kết quả chính: $c_{\mathrm{LLM}}=8$ là đủ; LLM là nút thắt
-        cổ chai; tối đa khoảng 54 -- 55 đoạn chat'' để người đọc nắm ngay.
+  \item Thời gian phản hồi trung bình của câu hỏi (\emph{Lower is Better}, tính từ lúc vào \texttt{Classifier} đến lúc xong \texttt{Reply}): yêu cầu $E[R_{S2}] \le 3$ s và $E[R_{S3}] \le 9$ s (đặt bằng tổng service time tối thiểu $2{,}32$ s và $6{,}68$ s cộng thêm khoảng $30\%$ thời gian chờ rồi làm tròn tới giây gần nhất).
+  \item Mức sử dụng tài nguyên $U_i$ tại từng node (ổn định khi $U_i < 1$) và mức tải đầu vào tối đa khả dụng $\lambda_{\max}$ (\emph{Higher is Better}) sao cho mọi node ổn định đồng thời thỏa cả hai ngưỡng thời gian phản hồi.
+  \item Thời gian trung bình giữa hai lần báo lỗi $E[T_{\mathrm{err}}]$ (MTBE, \emph{Higher is Better}) cho kết quả \emph{cannot do}.
 \end{itemize}
 
-\subsection*{Lưu ý}
-\begin{itemize}
-  \item Viết ngắn, không chép nguyên văn \texttt{design.pdf}; chỉ giữ hình
-        queueing network và 2 bảng (node, factor).
-  \item Dùng dấu phẩy thập phân như thiết kế ($5{,}4$ chứ không phải 5.4).
-\end{itemize}
+Bảng~\ref{tab:factors-summary} tổng hợp 5 nhân tố khảo sát (factors) và các mức giá trị (trích gọn từ Bảng 2.4 của \texttt{design.pdf}); mọi mức đều thỏa điều kiện ổn định $\lambda_i < c_i\mu_i$.
+
+\begin{table}[h]
+  \centering
+  \caption{Danh sách các nhân tố khảo sát (Factors) và các mức giá trị.}
+  \label{tab:factors-summary}
+  \small
+  \begin{tabular}{@{}lccl@{}}
+    \toprule
+    \textbf{Ký hiệu} & \textbf{Nhóm} & \textbf{Mặc định} & \textbf{Tập mức khảo sát} \\
+    \midrule
+    $c_{\mathrm{LLM}}$  & System   & $8$         & $\{7;\; 8;\; 10;\; 12\}$ \\
+    $c_{\mathrm{read}}$ & System   & $2$         & $\{1;\; 2;\; 4\}$ \\
+    $\lambda$           & Workload & $5$ tin/s   & $\{1;\; 2;\; 3;\; 4;\; 5;\; 5{,}2;\; 5{,}4;\; 5{,}6;\; 5{,}8;\; 6;\; 6{,}5\}$ tin/s \\
+    $q$                 & Workload & $0{,}3$     & $\{0{,}1;\; 0{,}2;\; 0{,}3\}$ \\
+    $p$                 & Workload & $0{,}5$     & $\{0{,}2;\; 0{,}5;\; 0{,}6\}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Kết quả chính (chi tiết ở Phần 7)}: cấu hình $c_{\mathrm{LLM}} = 8$ là đủ cho workload mặc định; \textbf{LLM} là nút thắt cổ chai của hệ thống; và hệ thống phục vụ kịp tối đa khoảng \textbf{54 -- 55 đoạn chat} ($\lambda_{\max} \approx 5{,}4\text{ -- }5{,}5$ tin/s).
