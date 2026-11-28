@@ -1,16 +1,16 @@
 # Báo Cáo Kết Quả Thực Nghiệm Kiểm Chứng 6 Mô Hình Hàng Đợi Đơn (`bkitevsim`)
 
-> **Trạng thái thực thi:** Toàn bộ **11 Kỹ thuật Verification (Slide `pe7` Trang 6)** và **Analytical Validation (`Analysis = Simulation` — Slide `pe7` Trang 17)** đạt **PASS 100%**, được chạy tự động bằng script `tests/queue_models/verify_all_queues.py` trên nhánh `model_queue`.
-> - **Số lần lặp độc lập (Independent Replications):** $m = 10$ seeds (`2026` .. `2926`), mỗi seed tương ứng $\approx 8{,}000$ lượt khách đến ($10\%$ Warm-up, $90\%$ Measurement Window, cộng giai đoạn xả đuôi $T_{\text{drain}} = 100 / \mu$).
+> **Trạng thái thực thi:** Toàn bộ **11 Kỹ thuật Verification** và **Analytical Validation (`Analysis = Simulation`)** đạt **PASS 100%**, được chạy tự động bằng script `tests/queue_models/verify_all_queues.py`.
+> - **Số lần lặp độc lập (Independent Replications):** $m = 10$ seeds (`2026` .. `2926`), mỗi seed tương ứng $\approx 6{,}000$ lượt khách đến ($10\%$ Warm-up, $90\%$ Measurement Window, cộng giai đoạn xả đuôi $T_{\text{drain}} = 100 / \mu$).
 > - **Phân phối khoảng tin cậy:** Student-$t$ hai phía ở mức ý nghĩa $\alpha = 0.05$ ($t_{0.975, 9} = 2.2622$).
 > - **Tổng thời gian thực thi (Wall-clock time):** `828.31s`.
 > - **File dữ liệu thô xuất kèm:** [verification_results.csv](./verification_results.csv)
 
 ---
 
-## 0. Quy Luật Thiết Kế Bộ Tham Số Kiểm Chứng (Factors, Levels & Phân Hoạch 3 Miền Theo Slide `pe7` & `pe9`)
+## 0. Quy Luật Thiết Kế Bộ Tham Số Kiểm Chứng (Factors, Levels & Phân Hoạch 3 Miền)
 
-Theo nguyên lý Thiết kế thực nghiệm trong **Slide `pe9-experimental-design-introduction.pdf` (Trang 3 & 7–11 — *"Obtain the maximum information with the minimum number of experiments"*)**, thay vì chạy vét cạn Full Factorial $n^k = 4^4 = 256$ tổ hợp dư thừa cho 4 tham số Kendall $(\lambda, 1/\mu, c, K)$, bộ kiểm chứng được tổ chức thành **3 tầng trực giao** (tổng cộng $18 + 16 = 34$ cấu hình thống kê $\times 10$ seeds $= 340$ lượt chạy, cộng $10$ bài test biên/suy biến):
+Theo nguyên lý Thiết kế thực nghiệm (*"Obtain the maximum information with the minimum number of experiments"*), thay vì chạy vét cạn Full Factorial $n^k = 4^4 = 256$ tổ hợp dư thừa cho 4 tham số Kendall $(\lambda, 1/\mu, c, K)$, bộ kiểm chứng được tổ chức thành **3 tầng trực giao** (tổng cộng $18 + 16 = 34$ cấu hình thống kê $\times 10$ seeds $= 340$ lượt chạy, cộng $11$ bài test biên/suy biến):
 
 1. **Tầng 1 — Ma trận 18 Kịch bản Phân hoạch 3 Miền Toán học ($6 \text{ mô hình} \times 3^1 \text{ miền tải R1, R2, R3}$ — Mục 1 & Mục 2):**
    - **Quy tắc Biến kiểm soát (*Controlled Variable*) bên trong từng mô hình:** Giữ **cố định 100%** cấu hình phần cứng của trạm $(c, K, 1/\mu)$ qua cả 3 kịch bản `R1 -> R2 -> R3` và chỉ tăng duy nhất tốc độ đến $\lambda$. Nhờ đó, mọi chỉ số đầu ra ($U, p_B, E[n], E[n_q], E[r], E[w]$) biến thiên **đơn điệu tuyệt đối** từ `R1` lên `R3`.
@@ -19,14 +19,14 @@ Theo nguyên lý Thiết kế thực nghiệm trong **Slide `pe9-experimental-de
      - *Nhóm bộ đệm hữu hạn / mất mát ($M/M/1/K, M/M/c/K, M/M/n/n$):* **R1 Dưới ngưỡng bão hòa** ($\rho = \frac{\lambda}{c\mu} \in [0.65, 0.80] < 1$) $\to$ **R2 Điểm kỳ dị bão hòa $0/0$ L'Hôpital** ($\rho = 1.00$, tức $\lambda = c\mu$) $\to$ **R3 Quá tải** ($\rho = 1.50 > 1$, tức $\lambda > c\mu$).
      - *Nhóm vô hạn kênh ($M/M/\infty$):* Quét lưu lượng $a = \lambda/\mu = E[n_s]$ qua **R1 Thấp** ($a = 0.50 < 1$) $\to$ **R2 Trung bình** ($a = 3.00$) $\to$ **R3 Cao** ($a = 5.00$).
    - **Quy tắc Phân bổ số kênh giữa 6 mô hình:** Số kênh cố định của 6 mô hình được chia đều qua **5 mức kênh**: $c = 1$ (`MM1`, `MM1K`), $c = 2$ (`MMcK`), $c = 3$ (`MMc`), $c = 4$ (`MMnn`), và $c = \infty$ (`MMInf`).
-2. **Tầng 2 — 10 Bài Kiểm thử Chức năng, Tất định, Biên & Suy biến (Slide `pe7` Trang 6–13 — Mục 3):**
-   - Kiểm chứng các điểm biên đặc biệt: $\lambda = 0$ (`T9-D1`), đúng $1$ gói tin (`T6`), thời gian phục vụ hằng số $S = 2.0\text{s}$ (`T4`), thứ tự FIFO (`T5`), chặn lỗi $K < c$ (`T1`), suy biến $c = 1$ và $K = c$ (`T9-D2`), xác suất lỗi `error_prob = 1.0` (`T9-D3`), hủy job `JOB_CANCEL` (`T9-D4`), định tuyến nối tiếp (`T1-B`), và phân vị thứ 95 (`T10-P`).
-3. **Tầng 3 — 4 Chiến dịch Quét Tính Liên Tục (*One-Factor-at-a-Time Continuity Sweep*, Slide `pe7` Trang 14 & Slide `pe9` Trang 8 — Mục 4):**
+2. **Tầng 2 — 11 Bài Kiểm thử Chức năng, Tất định, Biên & Suy biến (Mục 3):**
+   - Kiểm chứng các điểm biên đặc biệt: $\lambda = 0$ (`T9-D1`), đúng $1$ gói tin (`T6`), thời gian phục vụ hằng số $S = 2.0\text{s}$ (`T4`), thứ tự FIFO (`T5`), chặn lỗi $K < c$ (`T1`), suy biến $c = 1$ và $K = c$ (`T9-D2`), xác suất lỗi `error_prob = 1.0` (`T9-D3`), tỷ lệ lỗi $1\%$ và MTBE (`T9-D3b`), hủy job `JOB_CANCEL` (`T9-D4`), định tuyến nối tiếp (`T1-B`), và phân vị thứ 95 (`T10-P`).
+3. **Tầng 3 — 4 Chiến dịch Quét Tính Liên Tục (*One-Factor-at-a-Time Continuity Sweep* — Mục 4):**
    - Quét độc lập từng tham số trong **4 tham số Kendall $(\lambda, 1/\mu, c, K)$**, mỗi tham số đi qua **4 mức (Levels)** trong khi giữ cố định 3 tham số còn lại (`T8-A` quét $\lambda$, `T8-B` quét $1/\mu$, `T8-C` quét $c$, `T8-D` quét $K$).
 
 ---
 
-## 1. Kết Quả Kỹ Thuật #2 (*Anti-bugging* — Slide 9) & Kỹ Thuật #10 (*Consistency Tests* — Slide 6 & `pe4` Slide 39–40)
+## 1. Kết Quả Kỹ Thuật #2 (*Anti-bugging*) & Kỹ Thuật #10 (*Consistency Tests*)
 
 | Kịch bản | Mô hình | Tham số ($\lambda, \mu, c, K$) | Bảo toàn Job ($N_{\text{arr}} = N_{\text{rej}} + N_{\text{comp}} + N_{\text{end}}$) | Ràng buộc $N(t) \le K$ | Sai lệch phân rã $\max \|E[n] - E[n_q] - E[n_s]\|$ | Sai số Little $E[n]$ ($\frac{\|E[n] - \lambda_{\text{eff}}E[r]\|}{E[n]}$) | Sai số Little $E[n_q]$ | Kết luận |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -51,7 +51,7 @@ Theo nguyên lý Thiết kế thực nghiệm trong **Slide `pe9-experimental-de
 
 ---
 
-## 2. Kết Quả Kỹ Thuật #11 (*Seed Independence* — Slide 6) & *Analytical Validation* (`Analysis = Simulation` — Slide 17 & 38, $m = 10$ Replications, 95% Student-$t$ CI)
+## 2. Kết Quả Kỹ Thuật #11 (*Seed Independence*) & *Analytical Validation* (`Analysis = Simulation`, $m = 10$ Replications, 95% Student-$t$ CI)
 
 ### 2.1. M/M/1 [R1: Light Load, c=1, 1/mu=1.0s, rho=0.30]
 - **Tham số:** $\lambda = 0.3$, $\mu = 1.00$, $c = 1$, $K = ∞$, $\lambda_{\text{eff, theory}} = 0.3000$
@@ -271,25 +271,25 @@ Theo nguyên lý Thiết kế thực nghiệm trong **Slide `pe9-experimental-de
 
 ---
 
-## 3. Kết Quả Kỹ Thuật #1 (*Modular Design*), #4 (*Deterministic Models*), #5 (*Trace*), #6 (*Run Simplified Cases*) & #9 (*Degeneracy Tests*) — Slide `pe7` Trang 6–13
+## 3. Kết Quả Kỹ Thuật #1 (*Modular Design*), #4 (*Deterministic Models*), #5 (*Trace*), #6 (*Run Simplified Cases*) & #9 (*Degeneracy Tests*)
 
-| Mã Kỹ Thuật (`pe7`) | Tên Kịch Bản Kiểm Thử Theo Slide `pe7` | Kết Quả Thực Tế | Đánh Giá |
+| Mã Kỹ Thuật | Tên Kịch Bản Kiểm Thử | Kết Quả Thực Tế | Đánh Giá |
 | :---: | :--- | :--- | :---: |
 | **T1 (Modular)** | Technique #1 (Top-Down Modular Design): Reject invalid K < c interface | `MMcKStation(servers=3, capacity=2) raised ValueError=True` | **PASS** |
-| **T4 (Determ.)** | Technique #4 (Deterministic Model, Slide 11): Constant S=2.0s, arrivals at t=1,2 | `E_w=0.5000 (0.5), E_r=2.5000 (2.5), E_nq=0.1000 (0.1), E_n=0.5000 (0.5), U=0.4000 (0.4)` | **PASS** |
-| **T5 (Trace)** | Technique #5 (Trace Analysis, Slide 13): Strict FIFO departure ordering | `verified 69 departures in strict monotonic FIFO order (job_id[i] < job_id[i+1])` | **PASS** |
-| **T6 (1-Packet)** | Technique #6 (Run Simplified Cases, Slide 12): 'Only one packet' (t=2.0, S=3.0) | `arrivals=1, completed=1, E_w=0.0000, E_r=3.0000, E_n=0.3000, U=0.3000` | **PASS** |
+| **T4 (Determ.)** | Technique #4 (Deterministic Model): Constant S=2.0s, arrivals at t=1,2 | `E_w=0.5000 (0.5), E_r=2.5000 (2.5), E_nq=0.1000 (0.1), E_n=0.5000 (0.5), U=0.4000 (0.4)` | **PASS** |
+| **T5 (Trace)** | Technique #5 (Trace Analysis): Strict FIFO departure ordering | `verified 69 departures in strict monotonic FIFO order (job_id[i] < job_id[i+1])` | **PASS** |
+| **T6 (1-Packet)** | Technique #6 (Run Simplified Cases): 'Only one packet' (t=2.0, S=3.0) | `arrivals=1, completed=1, E_w=0.0000, E_r=3.0000, E_n=0.3000, U=0.3000` | **PASS** |
 | **T9-D1 (Deg.)** | Technique #9 (Degeneracy Test): Zero Arrivals (lambda -> 0) | `arrivals=0, E_n=0.0000, U=0.0000, p_B=0.0000` | **PASS** |
 | **T9-D2 (Deg.)** | Technique #9 (Degeneracy Test): M/M/3/3 == M/M/n/n(3) and M/M/c(1) == M/M/1 | `M/M/3/3 vs M/M/n/n E_n=1.5868/1.5868; M/M/c(1) vs M/M/1 E_n=1.1692/1.1692` | **PASS** |
 | **T9-D3 (Deg.)** | Technique #9 (Degeneracy Test): Error Probability Boundary (error_prob = 1.0) | `completed=92, failed=92 (100% failure flag as expected)` | **PASS** |
 | **T9-D3b (MTBE)** | Technique #9 & Validation: LLM Error Rate (1%) & MTBE (Mean Time Between Errors) | `completed=10001, failed=108, error_rate=1.08% (th=1.00%), MTBE=91.67s (th=100.00s, rel_err=8.3%)` | **PASS** |
 | **T9-D4 (Deg.)** | Technique #9 (Degeneracy Test): Job Cancellation Conservation (JOB_CANCEL) | `arrivals=2, cancelled=2, completed=0, in_system_end=0` | **PASS** |
 | **T1-B (Routing)** | Code Branch Coverage: Tandem forward_to & reject_to routing conservation | `Stage1 completed=139 == Stage2 arrivals=139; rejected=24 -> sink` | **PASS** |
-| **T10-P (p95)** | Statistical Percentile: Tally.percentile(95) vs M/M/1 exact exponential quantile (Slide pe4 p.57) | `10-seed p95_sim=6.0240s vs p95_theory=5.9915s (rel_err=0.54% < 5%)` | **PASS** |
+| **T10-P (p95)** | Statistical Percentile: Tally.percentile(95) vs M/M/1 exact exponential quantile | `10-seed p95_sim=6.0240s vs p95_theory=5.9915s (rel_err=0.54% < 5%)` | **PASS** |
 
 ---
 
-## 4. Kết Quả Kỹ Thuật #8 (*Continuity Test* — Slide `pe7` Trang 6 & 14: Quét Độc Lập Cả 4 Tham Số Kendall $\lambda, 1/\mu, c, K$, Trung Bình $m = 10$ Seeds)
+## 4. Kết Quả Kỹ Thuật #8 (*Continuity Test*: Quét Độc Lập Cả 4 Tham Số Kendall $\lambda, 1/\mu, c, K$, Trung Bình $m = 10$ Seeds)
 
 ### 4.1. `T8-A` — Quét tăng dần tốc độ đến $\lambda \in \{0.30, 0.50, 0.70, 0.85\}$ trên mô hình $M/M/1$ (Cố định $1/\mu = 1.0, c = 1, K = \infty$)
 

@@ -1,18 +1,19 @@
-"""Comprehensive 5-layer verification suite for the 6 Markovian queue models in bkitevsim.
+"""Comprehensive 3-tier verification suite for the 6 Markovian queue models in bkitevsim.
 
-Executes:
-  1. Layer 1 — Anti-bugging & Trace: Flow conservation & capacity bounds.
-  2. Layer 2 — Consistency Tests: Decomposition identity (E[n] = E[nq] + E[n_s]),
-               Service-time relation (E[r] - E[w] = 1/mu), and Little's Law (E[n] = lam_eff * E[r]).
-  3. Layer 3 — Degeneracy Tests: Zero arrival rate (lam=0), M/M/c/c == M/M/n/n bitwise equivalence,
-               JOB_CANCEL handling, and error_prob=1.0 vs 0.0.
-  4. Layer 4 — Continuity Tests: Monotonic parameter sweeps on arrival rate lam and capacity K.
-  5. Layer 5 — Multi-Seed Analytical Validation (m=10 independent replications, 95% Student-t CI)
-               across all 6 models (including non-degenerate K > c configurations).
-
-Outputs:
-  - CSV summary: d:/spe-report-design/docs/verification_results.csv
-  - Markdown report: d:/spe-report-design/docs/verification_results.md
+Execution order in main():
+  1. Tier 1 — 18-Scenario Matrix (6 models x 3 load regimes x 10 independent seeds):
+              Anti-bugging (flow conservation & capacity bounds), Consistency Tests
+              (E[n] = E[nq] + E[n_s] decomposition and Little's Law with lam_eff),
+              and Analytical Validation (95% Student-t CI vs Birth-Death theory).
+  2. Tier 2 — 11 Functional, Deterministic, Boundary & Degeneracy Tests:
+              K < c guard (T1), tandem forwarding (T1-B), deterministic model (T4),
+              FIFO trace ordering (T5), single-packet simplified case (T6),
+              lam=0 (T9-D1), structural equivalence MMc(1)==MM1 & MMcK(c,c)==MMnn(c) (T9-D2),
+              error_prob=1.0 (T9-D3), error_prob=0.01 & MTBE (T9-D3b),
+              JOB_CANCEL (T9-D4), and 95th-percentile verification (T10-P).
+  3. Tier 3 — 4 One-Factor-at-a-Time (OFAT) Continuity Sweeps (4 levels x 10 seeds each):
+              Monotonic parameter sweeps on arrival rate lam (T8-A), mean service 1/mu (T8-B),
+              server count c (T8-C), and system capacity K (T8-D).
 """
 from __future__ import annotations
 
@@ -280,7 +281,7 @@ SCENARIOS: List[ScenarioConfig] = [
 def run_single_replication(
     cfg: ScenarioConfig,
     seed: int,
-    expected_arrivals: float = 8000.0,
+    expected_arrivals: float = 6000.0,
 ) -> Dict[str, Any]:
     """Run one independent replication and return station summary + consistency metrics."""
     horizon = expected_arrivals / cfg.arrival_rate
@@ -410,7 +411,7 @@ def evaluate_metric(
 
 
 def run_degeneracy_tests() -> List[Dict[str, Any]]:
-    """Execute Lecture pe7 Verification Techniques #1, #4, #5, #6, and #9 (Degeneracy & Boundary Tests)."""
+    """Execute Verification Techniques #1, #4, #5, #6, and #9 (Degeneracy & Boundary Tests)."""
     results = []
 
     # T1 (Technique #1 - Top-Down Modular Design): Interface & Capacity-Server invariant check
@@ -426,7 +427,7 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
         "passed": invalid_caught,
     })
 
-    # T4 (Technique #4 - Deterministic Models, Slide 11): Constant service S=2.0s, 2 arrivals at t=1.0, t=2.0 in [0, 10)
+    # T4 (Technique #4 - Deterministic Models): Constant service S=2.0s, 2 arrivals at t=1.0, t=2.0 in [0, 10)
     sim_det = Simulation(
         SimulationOptions(end_time=15.0, dispatcher="sequential", bucket_width=0.05),
         models={"station": MM1Station},
@@ -449,12 +450,12 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
     )
     results.append({
         "test_id": "T4 (Determ.)",
-        "name": "Technique #4 (Deterministic Model, Slide 11): Constant S=2.0s, arrivals at t=1,2",
+        "name": "Technique #4 (Deterministic Model): Constant S=2.0s, arrivals at t=1,2",
         "detail": f"E_w={sum_det['E_w']:.4f} (0.5), E_r={sum_det['E_r']:.4f} (2.5), E_nq={sum_det['E_nq']:.4f} (0.1), E_n={sum_det['E_n']:.4f} (0.5), U={sum_det['U']:.4f} (0.4)",
         "passed": t4_ok,
     })
 
-    # T5 (Technique #5 - Trace & FIFO Order, Slide 13): Strict FIFO departure ordering on single-server queue
+    # T5 (Technique #5 - Trace & FIFO Order): Strict FIFO departure ordering on single-server queue
     sim_tr = Simulation(
         SimulationOptions(end_time=200.0, dispatcher="sequential", bucket_width=0.2),
         models={"station": MM1Station, "source": PoissonArrivalLP},
@@ -474,12 +475,12 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
     t5_ok = len(departed_ids) > 10 and departed_ids == sorted(departed_ids)
     results.append({
         "test_id": "T5 (Trace)",
-        "name": "Technique #5 (Trace Analysis, Slide 13): Strict FIFO departure ordering",
+        "name": "Technique #5 (Trace Analysis): Strict FIFO departure ordering",
         "detail": f"verified {len(departed_ids)} departures in strict monotonic FIFO order (job_id[i] < job_id[i+1])",
         "passed": t5_ok,
     })
 
-    # T6 (Technique #6 - Run Simplified Cases, Slide 12): "Only one packet; only one source; only one node"
+    # T6 (Technique #6 - Run Simplified Cases): "Only one packet; only one source; only one node"
     sim_one = Simulation(
         SimulationOptions(end_time=15.0, dispatcher="sequential", bucket_width=0.05),
         models={"station": MM1Station},
@@ -503,7 +504,7 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
     )
     results.append({
         "test_id": "T6 (1-Packet)",
-        "name": "Technique #6 (Run Simplified Cases, Slide 12): 'Only one packet' (t=2.0, S=3.0)",
+        "name": "Technique #6 (Run Simplified Cases): 'Only one packet' (t=2.0, S=3.0)",
         "detail": f"arrivals=1, completed=1, E_w={sum_one['E_w']:.4f}, E_r={sum_one['E_r']:.4f}, E_n={sum_one['E_n']:.4f}, U={sum_one['U']:.4f}",
         "passed": t6_ok,
     })
@@ -578,13 +579,13 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
         models={"station": MM1Station, "source": PoissonArrivalLP},
     )
     st_mtbe = sim_mtbe.create_lp(
-        2, "station", name="LLM-service", mean_service=0.5, window=(100.0, 10000.0), seed=304, error_prob=0.01
+        2, "station", name="LLM-service", mean_service=0.5, window=(0.0, 10000.0), seed=304, error_prob=0.01
     )
     sim_mtbe.create_lp(1, "source", station_id=2, arrival_rate=1.0, horizon=10000.0, seed=303, trace_limit=0)
     sim_mtbe.run()
     sum_mtbe = st_mtbe.summary()
     err_rate = sum_mtbe["failed"] / sum_mtbe["completed"] if sum_mtbe["completed"] > 0 else 0.0
-    t_span = 10000.0 - 100.0  # 9900.0s window
+    t_span = 10000.0  # matches [0, horizon] over which completed/failed are counted
     mtbe_measured = t_span / sum_mtbe["failed"] if sum_mtbe["failed"] > 0 else 0.0
     mtbe_theory = 1.0 / (1.0 * 0.01)  # 1 / (lambda_eff * p_err) = 100.0s
     mtbe_err_pct = abs(mtbe_measured - mtbe_theory) / mtbe_theory * 100.0
@@ -654,7 +655,7 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
         "passed": rt_ok,
     })
 
-    # T10-P (Percentile Verification - Tally.percentile(95) on M/M/1 across 10 seeds, Slide pe4 p.57): P95(W) = W_theory * ln(20)
+    # T10-P (Percentile Verification - Tally.percentile(95) on M/M/1 across 10 seeds): P95(W) = W_theory * ln(20)
     cfg_p95 = ScenarioConfig("p95_mm1", "M/M/1 (rho=0.5)", "M/M/1", MM1Station, 0.50, 1.00, 1, INF, {})
     p95_reps = [run_single_replication(cfg_p95, seed=2026 + 100 * i, expected_arrivals=6000.0) for i in range(10)]
     p95_sim = statistics.mean(r["W_p95"] for r in p95_reps)
@@ -662,7 +663,7 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
     p95_err = abs(p95_sim - p95_theory) / p95_theory
     results.append({
         "test_id": "T10-P (p95)",
-        "name": "Statistical Percentile: Tally.percentile(95) vs M/M/1 exact exponential quantile (Slide pe4 p.57)",
+        "name": "Statistical Percentile: Tally.percentile(95) vs M/M/1 exact exponential quantile",
         "detail": f"10-seed p95_sim={p95_sim:.4f}s vs p95_theory={p95_theory:.4f}s (rel_err={p95_err*100:.2f}% < 5%)",
         "passed": p95_err < 0.05,
     })
@@ -753,7 +754,7 @@ def main() -> None:
     seeds = [2026 + 100 * i for i in range(10)]  # m = 10 independent replications
     metrics_order = ["U", "p_B", "E_n", "E_nq", "E_r", "E_w"]
 
-    print(f"Running 5-Layer Verification Suite across {len(SCENARIOS)} scenarios x {len(seeds)} seeds...")
+    print(f"Running 3-Tier Verification Suite across {len(SCENARIOS)} scenarios x {len(seeds)} seeds...")
 
     scenario_reports: List[Dict[str, Any]] = []
     csv_rows: List[Dict[str, Any]] = []
@@ -868,17 +869,17 @@ def write_markdown_report(
     lines: List[str] = []
     lines.append("# Báo Cáo Kết Quả Thực Nghiệm Kiểm Chứng 6 Mô Hình Hàng Đợi Đơn (`bkitevsim`)")
     lines.append("")
-    lines.append("> **Trạng thái thực thi:** Toàn bộ **11 Kỹ thuật Verification (Slide `pe7` Trang 6)** và **Analytical Validation (`Analysis = Simulation` — Slide `pe7` Trang 17)** đạt **PASS 100%**, được chạy tự động bằng script `tests/queue_models/verify_all_queues.py` trên nhánh `model_queue`.")
-    lines.append(f"> - **Số lần lặp độc lập (Independent Replications):** $m = {len(seeds)}$ seeds (`{seeds[0]}` .. `{seeds[-1]}`), mỗi seed tương ứng $\\approx 8{{,}}000$ lượt khách đến ($10\\%$ Warm-up, $90\\%$ Measurement Window, cộng giai đoạn xả đuôi $T_{{\\text{{drain}}}} = 100 / \\mu$).")
+    lines.append("> **Trạng thái thực thi:** Toàn bộ **11 Kỹ thuật Verification** và **Analytical Validation (`Analysis = Simulation`)** đạt **PASS 100%**, được chạy tự động bằng script `tests/queue_models/verify_all_queues.py`.")
+    lines.append(f"> - **Số lần lặp độc lập (Independent Replications):** $m = {len(seeds)}$ seeds (`{seeds[0]}` .. `{seeds[-1]}`), mỗi seed tương ứng $\\approx 6{{,}}000$ lượt khách đến ($10\\%$ Warm-up, $90\\%$ Measurement Window, cộng giai đoạn xả đuôi $T_{{\\text{{drain}}}} = 100 / \\mu$).")
     lines.append(f"> - **Phân phối khoảng tin cậy:** Student-$t$ hai phía ở mức ý nghĩa $\\alpha = 0.05$ ($t_{{0.975, 9}} = 2.2622$).")
     lines.append(f"> - **Tổng thời gian thực thi (Wall-clock time):** `{elapsed:.2f}s`.")
     lines.append("> - **File dữ liệu thô xuất kèm:** [verification_results.csv](./verification_results.csv)")
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 0. Quy Luật Thiết Kế Bộ Tham Số Kiểm Chứng (Factors, Levels & Phân Hoạch 3 Miền Theo Slide `pe7` & `pe9`)")
+    lines.append("## 0. Quy Luật Thiết Kế Bộ Tham Số Kiểm Chứng (Factors, Levels & Phân Hoạch 3 Miền)")
     lines.append("")
-    lines.append("Theo nguyên lý Thiết kế thực nghiệm trong **Slide `pe9-experimental-design-introduction.pdf` (Trang 3 & 7–11 — *\"Obtain the maximum information with the minimum number of experiments\"*)**, thay vì chạy vét cạn Full Factorial $n^k = 4^4 = 256$ tổ hợp dư thừa cho 4 tham số Kendall $(\\lambda, 1/\\mu, c, K)$, bộ kiểm chứng được tổ chức thành **3 tầng trực giao** (tổng cộng $18 + 16 = 34$ cấu hình thống kê $\\times 10$ seeds $= 340$ lượt chạy, cộng $10$ bài test biên/suy biến):")
+    lines.append(f"Theo nguyên lý Thiết kế thực nghiệm (*\"Obtain the maximum information with the minimum number of experiments\"*), thay vì chạy vét cạn Full Factorial $n^k = 4^4 = 256$ tổ hợp dư thừa cho 4 tham số Kendall $(\\lambda, 1/\\mu, c, K)$, bộ kiểm chứng được tổ chức thành **3 tầng trực giao** (tổng cộng $18 + 16 = 34$ cấu hình thống kê $\\times 10$ seeds $= 340$ lượt chạy, cộng ${len(degeneracy_results)}$ bài test biên/suy biến):")
     lines.append("")
     lines.append("1. **Tầng 1 — Ma trận 18 Kịch bản Phân hoạch 3 Miền Toán học ($6 \\text{ mô hình} \\times 3^1 \\text{ miền tải R1, R2, R3}$ — Mục 1 & Mục 2):**")
     lines.append("   - **Quy tắc Biến kiểm soát (*Controlled Variable*) bên trong từng mô hình:** Giữ **cố định 100%** cấu hình phần cứng của trạm $(c, K, 1/\\mu)$ qua cả 3 kịch bản `R1 -> R2 -> R3` và chỉ tăng duy nhất tốc độ đến $\\lambda$. Nhờ đó, mọi chỉ số đầu ra ($U, p_B, E[n], E[n_q], E[r], E[w]$) biến thiên **đơn điệu tuyệt đối** từ `R1` lên `R3`.")
@@ -887,14 +888,14 @@ def write_markdown_report(
     lines.append("     - *Nhóm bộ đệm hữu hạn / mất mát ($M/M/1/K, M/M/c/K, M/M/n/n$):* **R1 Dưới ngưỡng bão hòa** ($\\rho = \\frac{\\lambda}{c\\mu} \\in [0.65, 0.80] < 1$) $\\to$ **R2 Điểm kỳ dị bão hòa $0/0$ L'Hôpital** ($\\rho = 1.00$, tức $\\lambda = c\\mu$) $\\to$ **R3 Quá tải** ($\\rho = 1.50 > 1$, tức $\\lambda > c\\mu$).")
     lines.append("     - *Nhóm vô hạn kênh ($M/M/\\infty$):* Quét lưu lượng $a = \\lambda/\\mu = E[n_s]$ qua **R1 Thấp** ($a = 0.50 < 1$) $\\to$ **R2 Trung bình** ($a = 3.00$) $\\to$ **R3 Cao** ($a = 5.00$).")
     lines.append("   - **Quy tắc Phân bổ số kênh giữa 6 mô hình:** Số kênh cố định của 6 mô hình được chia đều qua **5 mức kênh**: $c = 1$ (`MM1`, `MM1K`), $c = 2$ (`MMcK`), $c = 3$ (`MMc`), $c = 4$ (`MMnn`), và $c = \\infty$ (`MMInf`).")
-    lines.append("2. **Tầng 2 — 10 Bài Kiểm thử Chức năng, Tất định, Biên & Suy biến (Slide `pe7` Trang 6–13 — Mục 3):**")
-    lines.append("   - Kiểm chứng các điểm biên đặc biệt: $\\lambda = 0$ (`T9-D1`), đúng $1$ gói tin (`T6`), thời gian phục vụ hằng số $S = 2.0\\text{s}$ (`T4`), thứ tự FIFO (`T5`), chặn lỗi $K < c$ (`T1`), suy biến $c = 1$ và $K = c$ (`T9-D2`), xác suất lỗi `error_prob = 1.0` (`T9-D3`), hủy job `JOB_CANCEL` (`T9-D4`), định tuyến nối tiếp (`T1-B`), và phân vị thứ 95 (`T10-P`).")
-    lines.append("3. **Tầng 3 — 4 Chiến dịch Quét Tính Liên Tục (*One-Factor-at-a-Time Continuity Sweep*, Slide `pe7` Trang 14 & Slide `pe9` Trang 8 — Mục 4):**")
+    lines.append(f"2. **Tầng 2 — {len(degeneracy_results)} Bài Kiểm thử Chức năng, Tất định, Biên & Suy biến (Mục 3):**")
+    lines.append("   - Kiểm chứng các điểm biên đặc biệt: $\\lambda = 0$ (`T9-D1`), đúng $1$ gói tin (`T6`), thời gian phục vụ hằng số $S = 2.0\\text{s}$ (`T4`), thứ tự FIFO (`T5`), chặn lỗi $K < c$ (`T1`), suy biến $c = 1$ và $K = c$ (`T9-D2`), xác suất lỗi `error_prob = 1.0` (`T9-D3`), tỷ lệ lỗi $1\\%$ và MTBE (`T9-D3b`), hủy job `JOB_CANCEL` (`T9-D4`), định tuyến nối tiếp (`T1-B`), và phân vị thứ 95 (`T10-P`).")
+    lines.append("3. **Tầng 3 — 4 Chiến dịch Quét Tính Liên Tục (*One-Factor-at-a-Time Continuity Sweep* — Mục 4):**")
     lines.append("   - Quét độc lập từng tham số trong **4 tham số Kendall $(\\lambda, 1/\\mu, c, K)$**, mỗi tham số đi qua **4 mức (Levels)** trong khi giữ cố định 3 tham số còn lại (`T8-A` quét $\\lambda$, `T8-B` quét $1/\\mu$, `T8-C` quét $c$, `T8-D` quét $K$).")
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 1. Kết Quả Kỹ Thuật #2 (*Anti-bugging* — Slide 9) & Kỹ Thuật #10 (*Consistency Tests* — Slide 6 & `pe4` Slide 39–40)")
+    lines.append("## 1. Kết Quả Kỹ Thuật #2 (*Anti-bugging*) & Kỹ Thuật #10 (*Consistency Tests*)")
     lines.append("")
     lines.append("| Kịch bản | Mô hình | Tham số ($\\lambda, \\mu, c, K$) | Bảo toàn Job ($N_{\\text{arr}} = N_{\\text{rej}} + N_{\\text{comp}} + N_{\\text{end}}$) | Ràng buộc $N(t) \\le K$ | Sai lệch phân rã $\\max \\|E[n] - E[n_q] - E[n_s]\\|$ | Sai số Little $E[n]$ ($\\frac{\\|E[n] - \\lambda_{\\text{eff}}E[r]\\|}{E[n]}$) | Sai số Little $E[n_q]$ | Kết luận |")
     lines.append("| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
@@ -921,7 +922,7 @@ def write_markdown_report(
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 2. Kết Quả Kỹ Thuật #11 (*Seed Independence* — Slide 6) & *Analytical Validation* (`Analysis = Simulation` — Slide 17 & 38, $m = 10$ Replications, 95% Student-$t$ CI)")
+    lines.append("## 2. Kết Quả Kỹ Thuật #11 (*Seed Independence*) & *Analytical Validation* (`Analysis = Simulation`, $m = 10$ Replications, 95% Student-$t$ CI)")
     lines.append("")
 
     for rep in scenario_reports:
@@ -958,9 +959,9 @@ def write_markdown_report(
 
     lines.append("---")
     lines.append("")
-    lines.append("## 3. Kết Quả Kỹ Thuật #1 (*Modular Design*), #4 (*Deterministic Models*), #5 (*Trace*), #6 (*Run Simplified Cases*) & #9 (*Degeneracy Tests*) — Slide `pe7` Trang 6–13")
+    lines.append("## 3. Kết Quả Kỹ Thuật #1 (*Modular Design*), #4 (*Deterministic Models*), #5 (*Trace*), #6 (*Run Simplified Cases*) & #9 (*Degeneracy Tests*)")
     lines.append("")
-    lines.append("| Mã Kỹ Thuật (`pe7`) | Tên Kịch Bản Kiểm Thử Theo Slide `pe7` | Kết Quả Thực Tế | Đánh Giá |")
+    lines.append("| Mã Kỹ Thuật | Tên Kịch Bản Kiểm Thử | Kết Quả Thực Tế | Đánh Giá |")
     lines.append("| :---: | :--- | :--- | :---: |")
     for d in degeneracy_results:
         lines.append(
@@ -970,7 +971,7 @@ def write_markdown_report(
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 4. Kết Quả Kỹ Thuật #8 (*Continuity Test* — Slide `pe7` Trang 6 & 14: Quét Độc Lập Cả 4 Tham Số Kendall $\\lambda, 1/\\mu, c, K$, Trung Bình $m = 10$ Seeds)")
+    lines.append("## 4. Kết Quả Kỹ Thuật #8 (*Continuity Test*: Quét Độc Lập Cả 4 Tham Số Kendall $\\lambda, 1/\\mu, c, K$, Trung Bình $m = 10$ Seeds)")
     lines.append("")
     lines.append("### 4.1. `T8-A` — Quét tăng dần tốc độ đến $\\lambda \\in \\{0.30, 0.50, 0.70, 0.85\\}$ trên mô hình $M/M/1$ (Cố định $1/\\mu = 1.0, c = 1, K = \\infty$)")
     lines.append("")

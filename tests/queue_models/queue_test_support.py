@@ -139,14 +139,8 @@ def _steady_state(
     expected_r = expected_n / lam_eff if lam_eff > 0 else 0.0
     expected_w = expected_q / lam_eff if lam_eff > 0 else 0.0
     return {
-        # Standard Slide pe1-pe10 notation (PGS.TS. Tran Van Hoai)
         "U": expected_U,
         "p_B": p_B,
-        "E[n]": expected_n,
-        "E[nq]": expected_q,
-        "E[r]": expected_r,
-        "E[w]": expected_w,
-        # Programmatic snake_case identifiers
         "E_n": expected_n,
         "E_nq": expected_q,
         "E_r": expected_r,
