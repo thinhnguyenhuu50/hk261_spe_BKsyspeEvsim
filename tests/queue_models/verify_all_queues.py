@@ -573,7 +573,7 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
         "passed": d3_ok,
     })
 
-    # T9-D3b (Technique #9 & Validation): Realistic Error Probability (error_prob = 0.01 / 1% LLM failure) & MTBE
+    # T9-D3b (Technique #9 - Boundary / Analytical Check): Realistic Error Probability (error_prob = 0.01 / 1% LLM failure) & MTBE
     sim_mtbe = Simulation(
         SimulationOptions(end_time=12000.0, dispatcher="sequential", bucket_width=1.0),
         models={"station": MM1Station, "source": PoissonArrivalLP},
@@ -592,7 +592,7 @@ def run_degeneracy_tests() -> List[Dict[str, Any]]:
     mtbe_ok = (sum_mtbe["completed"] > 5000) and (abs(err_rate - 0.01) < 0.005) and (mtbe_err_pct < 15.0)
     results.append({
         "test_id": "T9-D3b (MTBE)",
-        "name": "Technique #9 & Validation: LLM Error Rate (1%) & MTBE (Mean Time Between Errors)",
+        "name": "Technique #9 (Boundary / Analytical Check): LLM Error Rate (1%) & MTBE (Mean Time Between Errors)",
         "detail": f"completed={sum_mtbe['completed']}, failed={sum_mtbe['failed']}, error_rate={err_rate*100:.2f}% (th=1.00%), MTBE={mtbe_measured:.2f}s (th={mtbe_theory:.2f}s, rel_err={mtbe_err_pct:.1f}%)",
         "passed": mtbe_ok,
     })

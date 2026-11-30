@@ -21,7 +21,7 @@ Bộ mô phỏng mạng hàng đợi của chatbot cửa hàng (nhóm SPE-TN-001
 | M/M/n/n | `MMnnStation` | `python -m unittest tests.queue_models.test_mmnn -v` |
 
 - Chạy cả 6 mô hình (8 test, khoảng 10 s): `python -m unittest discover -s tests\queue_models -t . -v`
-- Kiểm chứng 5 tầng, 10 seed, so với công thức giải tích (khoảng 15 phút): `python -m tests.queue_models.verify_all_queues`. Kết quả ghi vào `tests\results\verification_results.md` và `.csv`.
+- Kiểm chứng 3 tầng, 10 seed, so với công thức giải tích (khoảng 15 phút): `python -m tests.queue_models.verify_all_queues`. Kết quả ghi vào `tests\results\verification_results.md` và `.csv`.
 
 Một test đạt khi số job được bảo toàn, không vượt sức chứa K, và p_B, U khớp nghiệm giải tích của mô hình.
 

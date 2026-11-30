@@ -282,7 +282,7 @@ Theo nguyên lý Thiết kế thực nghiệm (*"Obtain the maximum information 
 | **T9-D1 (Deg.)** | Technique #9 (Degeneracy Test): Zero Arrivals (lambda -> 0) | `arrivals=0, E_n=0.0000, U=0.0000, p_B=0.0000` | **PASS** |
 | **T9-D2 (Deg.)** | Technique #9 (Degeneracy Test): M/M/3/3 == M/M/n/n(3) and M/M/c(1) == M/M/1 | `M/M/3/3 vs M/M/n/n E_n=1.5868/1.5868; M/M/c(1) vs M/M/1 E_n=1.1692/1.1692` | **PASS** |
 | **T9-D3 (Deg.)** | Technique #9 (Degeneracy Test): Error Probability Boundary (error_prob = 1.0) | `completed=92, failed=92 (100% failure flag as expected)` | **PASS** |
-| **T9-D3b (MTBE)** | Technique #9 & Validation: LLM Error Rate (1%) & MTBE (Mean Time Between Errors) | `completed=10001, failed=108, error_rate=1.08% (th=1.00%), MTBE=91.67s (th=100.00s, rel_err=8.3%)` | **PASS** |
+| **T9-D3b (MTBE)** | Technique #9 (Boundary / Analytical Check): LLM Error Rate (1%) & MTBE (Mean Time Between Errors) | `completed=10001, failed=108, error_rate=1.08% (th=1.00%), MTBE=92.59s (th=100.00s, rel_err=7.4%)` | **PASS** |
 | **T9-D4 (Deg.)** | Technique #9 (Degeneracy Test): Job Cancellation Conservation (JOB_CANCEL) | `arrivals=2, cancelled=2, completed=0, in_system_end=0` | **PASS** |
 | **T1-B (Routing)** | Code Branch Coverage: Tandem forward_to & reject_to routing conservation | `Stage1 completed=139 == Stage2 arrivals=139; rejected=24 -> sink` | **PASS** |
 | **T10-P (p95)** | Statistical Percentile: Tally.percentile(95) vs M/M/1 exact exponential quantile | `10-seed p95_sim=6.0240s vs p95_theory=5.9915s (rel_err=0.54% < 5%)` | **PASS** |

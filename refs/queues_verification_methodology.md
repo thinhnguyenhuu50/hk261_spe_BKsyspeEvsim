@@ -566,6 +566,6 @@ Bảng dưới đây tổng hợp **giá trị lý thuyết chính xác (Analyti
 ### 7.2. Checklist Nghiệm Thu Cuối Cùng (Verification Sign-off Checklist)
 
 - [ ] **Thống nhất ký hiệu:** Chú thích rõ trong báo cáo sự tương ứng giữa ký hiệu trên slide của thầy ($B, E[n], E[n_q], E[r], E[w], U, p_B$) và các khóa định danh trong code (`K`, `E_n`, `E_nq`, `E_r`, `E_w`, `U`, `p_B`).
-- [ ] **Kiểm tra Little's Law với $\lambda_{\text{eff}}$:** Mọi phép kiểm tra Định luật Little cho trạm có $K < \infty$ đều dùng $\lambda_{\text{eff}} = \lambda(1 - p_B)$, tuyệt đối không nhân với $\lambda$ danh nghĩa.
+- [ ] **Kiểm tra Little's Law với $\lambda_{\text{eff}}$:** Mọi phép kiểm tra Định luật Little cho trạm có $K < \infty$ đều dùng $\lambda_{\text{eff}} = \lambda(1 - p_B)$, tuyệt đối không nhân trực tiếp với tốc độ đến $\lambda$.
 - [ ] **Đủ 11 kỹ thuật Verification & Validation của Slide `pe7` (Trang 6–17):** Báo cáo đối chiếu đầy đủ cả 11 kỹ thuật (*Top-Down Modular Design*, *Anti-bugging*, *Structured Walk-Through*, *Deterministic Models*, *Trace*, *Run Simplified Cases*, *On-Line Graphic Displays*, *Continuity Test*, *Degeneracy Tests*, *Consistency Tests*, *Seed Independence*) cùng phần đối chiếu giải tích (*Theoretical results `Analysis = Simulation`*).
 - [ ] **Test bộ đệm hữu hạn có chờ ($K > c$):** Bổ sung hoặc cập nhật test cho $M/M/1/K$ với $K > 1$ và $M/M/c/K$ với $K > c$ để thực sự verify hàng chờ hữu hạn.
