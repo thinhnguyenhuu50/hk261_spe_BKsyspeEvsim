@@ -41,4 +41,7 @@ python -m tests.queue_models.verify_all_queues
 
 ---
 
-Chi tiết phương pháp luận, 11 kỹ thuật verification và bảng đối chiếu lý thuyết xem tại: [`refs/queues_verification_methodology.md`](../refs/queues_verification_methodology.md)
+## 3. Các Chỉ Số Kiểm Chứng
+
+Bộ kiểm chứng đối chiếu 6 chỉ số hàng đợi cơ bản (chuẩn Slide `pe9`–`pe10` và Jain, Ch. 31) trên 18 kịch bản (tổng cộng 108 chỉ số):
+$$\{U,\ p_B,\ E[n],\ E[n_q],\ E[r],\ E[w]\}$$

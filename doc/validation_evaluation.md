@@ -23,7 +23,7 @@ Mạng của chatbot chỉ dùng ba mô hình mà thiết kế yêu cầu: `MM1S
 
 | Kỹ thuật (Jain ch. 25, slide pe7) | Hiện thực | Kết quả |
 | --- | --- | --- |
-| Mô hình tất định và trường hợp đơn giản | Mọi service time bằng giá trị trung bình; phát lại một trace tin cố định | Một câu hỏi S2 hiện đúng tại t₀ + 0,02 + 2 + 0,3 = t₀ + 2,32 s. Câu hỏi S3 đọc 2 lần hiện tại t₀ + 7,72 s. Lỗi LLM cho thông báo lỗi tại t₀ + 2,32 s. Hai câu hỏi cùng lúc với c_LLM = 1 chờ đúng FCFS. Tất cả khớp tính tay tới 10⁻⁷ s. |
+| Mô hình tất định và trường hợp đơn giản | Mọi service time bằng giá trị trung bình; phát lại một trace tin cố định | Một câu hỏi S2 hiện đúng tại t₀ + 0,02 + 2 + 0,3 = t₀ + 2,32 s. Câu hỏi S3 đọc 2 lần hiện tại t₀ + 6,72 s. Lỗi LLM cho thông báo lỗi tại t₀ + 2,32 s. Hai câu hỏi cùng lúc với c_LLM = 1 chờ đúng FCFS. Tất cả khớp tính tay tới 10⁻⁷ s. |
 | Hành vi non-blocking | Trace cố định | Tin thường gửi lúc 1,5 s được lưu lúc 1,57 s, trong khi câu hỏi gửi lúc 1,0 s vẫn đang ở LLM: bot không chờ. Với c_LLM = 1, khi Q1 rời LLM để đọc database thì Q2 được phục vụ ngay: server LLM được trả lại đúng như mục 1.2.2 của thiết kế. |
 | Vòng đời task (đề bài mục 5.1) | Timeout tùy chọn, hủy cuối lần chạy | Timeout ảo 1 s: job LLM bị rút (`JOB_CANCEL`) và server được giải phóng. Câu hỏi còn dở tại `end_time` bị `task.cancel()`, rồi job của nó được rút khỏi trạm. Bảo toàn vẫn đúng trong cả hai trường hợp. |
 | Trace và nhân quả | `python -m shopbot_sim demo` in luồng sự kiện; `TraceChecker` kiểm mọi Event được giao | Không có Event nào được giao với timestamp nhỏ hơn Event trước đó |
