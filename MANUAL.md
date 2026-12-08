@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng
 
-Bộ mô phỏng mạng hàng đợi của chatbot cửa hàng (nhóm SPE-TN-001), xây trên bkitevsim.
+Bộ mô phỏng mạng hàng đợi của chatbot cửa hàng, xây trên bkitevsim.
 
 ## 1. Chuẩn bị
 
@@ -62,17 +62,3 @@ python -m shopbot_sim analytic --c-llm 9
 | `--all` (lệnh `run`) | In mọi metric thay vì chỉ metric của thiết kế | — |
 
 Đọc kết quả của `run`: mỗi dòng là một metric, gồm trung bình qua các lần lặp, nửa độ rộng CI 95%, giá trị giải tích (mạng Jackson), sai số tương đối và cột cho biết giá trị giải tích có nằm trong CI hay không. Dòng cuối cho biết cấu hình có đạt ngưỡng E[R_S2] ≤ 3 s, E[R_S3] ≤ 9 s hay không, nút thắt cổ chai, và kết quả các phép kiểm tra bảo toàn.
-
-## 4. Tài liệu và kết quả
-
-| Thư mục / file | Nội dung |
-| --- | --- |
-| `design.pdf` | Báo cáo thiết kế (Phase 1) |
-| `diagrams\architecture.drawio` | Sơ đồ kiến trúc (trang 1) và luồng bất đồng bộ của câu hỏi /ask (trang 2) |
-| `diagrams\class_diagram.drawio` | Sơ đồ lớp. Mở bằng draw.io desktop hoặc app.diagrams.net |
-| `doc\workload.md` | Mô tả workload |
-| `doc\experiments.md` | Mô tả các thí nghiệm |
-| `doc\validation_evaluation.md` | Verification, validation và đánh giá kết quả |
-| `results\` | Dữ liệu CSV của thí nghiệm và validation |
-| `bkitevsim\` | Framework của môn học, đã sửa các lỗi về thứ tự Event, đồng hồ ảo và timeout (xem `doc\validation_evaluation.md`, mục 1.3) |
-| `shopbot_sim\` | Mã nguồn: `config` (tham số), `engine` (event loop), `model` (các LP), `network` (lắp mạng), `metrics`, `analytic`, `experiments`, `validation`, `plots` |
